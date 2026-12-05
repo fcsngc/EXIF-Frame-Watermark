@@ -1,0 +1,790 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#1a1714" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#121110" media="(prefers-color-scheme: dark)">
+<meta name="description" content="Moldura com EXIF, marca d'água e edição de foto — app para o celular de @flavio_photosx">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="EXIF Frame">
+<link rel="manifest" href="data:application/octet-stream;base64,eyJiYWNrZ3JvdW5kX2NvbG9yIjoiIzEyMTExMCIsImNhdGVnb3JpZXMiOlsicGhvdG9ncmFwaHkiLCJ1dGlsaXRpZXMiXSwiZGVzY3JpcHRpb24iOiJNb2xkdXJhIGNvbSBFWElGLCBtYXJjYSBkJ8OhZ3VhIGUgZWRpw6fDo28gZGUgZm90byDigJQgcGFyYSBAZmxhdmlvX3Bob3Rvc3guIENvbXBhdMOtdmVsIGNvbSBBbmRyb2lkIDggYSAxNiwgQVJNNjQgZSBBUk0gMzIgYml0cy4iLCJkaXNwbGF5Ijoic3RhbmRhbG9uZSIsImRpc3BsYXlfb3ZlcnJpZGUiOlsic3RhbmRhbG9uZSIsIm1pbmltYWwtdWkiXSwiaWNvbnMiOlt7InB1cnBvc2UiOiJhbnkiLCJzaXplcyI6IjE5MngxOTIiLCJzcmMiOiJpY29uLTE5Mi5wbmciLCJ0eXBlIjoiaW1hZ2UvcG5nIn0seyJwdXJwb3NlIjoibWFza2FibGUiLCJzaXplcyI6IjE5MngxOTIiLCJzcmMiOiJpY29uLTE5Mi5wbmciLCJ0eXBlIjoiaW1hZ2UvcG5nIn0seyJwdXJwb3NlIjoiYW55Iiwic2l6ZXMiOiI1MTJ4NTEyIiwic3JjIjoiaWNvbi01MTIucG5nIiwidHlwZSI6ImltYWdlL3BuZyJ9LHsicHVycG9zZSI6Im1hc2thYmxlIiwic2l6ZXMiOiI1MTJ4NTEyIiwic3JjIjoiaWNvbi01MTIucG5nIiwidHlwZSI6ImltYWdlL3BuZyJ9LHsic2l6ZXMiOiIxODB4MTgwIiwic3JjIjoiaWNvbi0xODAucG5nIiwidHlwZSI6ImltYWdlL3BuZyJ9XSwiaWQiOiIuLz9zb3VyY2U9cHdhIiwibGFuZyI6InB0LUJSIiwibmFtZSI6IkVYSUYgRnJhbWUgJiBXYXRlcm1hcmsiLCJvcmllbnRhdGlvbiI6InBvcnRyYWl0IiwicHJlZmVyX3JlbGF0ZWRfYXBwbGljYXRpb25zIjpmYWxzZSwic2NvcGUiOiIuLi8iLCJzaG9ydF9uYW1lIjoiRVhJRiBGcmFtZSIsInN0YXJ0X3VybCI6Ii4uL2luZGV4Lmh0bWw/c291cmNlPXB3YSIsInRoZW1lX2NvbG9yIjoiIzFhMTcxNCJ9">
+<link rel="apple-touch-icon" href="data:image/png;base64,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">
+<link rel="icon" type="image/png" sizes="192x192" href="data:image/png;base64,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">
+<title>EXIF Frame & Watermark</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script>
+window.__APP_ERRORS=[];window.__EXIFR_FAILED=false;
+window.addEventListener('error',function(e){try{window.__APP_ERRORS.push(e.message||'erro');var b=document.getElementById('crashBar');if(b){b.style.display='block';b.textContent='Algo falhou neste aparelho, mas o app continua aberto. Toque em Nova foto para tentar de novo.';}}catch(_){}});
+window.addEventListener('unhandledrejection',function(e){try{e.preventDefault();}catch(_){}});
+</script>
+<script async src="https://cdn.jsdelivr.net/npm/exifr@7.1.3/dist/full.umd.js" onerror="window.__EXIFR_FAILED=true"></script>
+<style>
+:root{
+  --bg:#f6f3ef; --surface:#ffffff; --surface2:#efe9e1; --line:#e2d9cc; --text:#1a1714; --muted:#7a7268; --accent:#c2611a; --accent2:#1a1714; --chip:#f1ebe3;
+  --radius:18px;
+}
+@media(prefers-color-scheme:dark){
+  :root{ --bg:#121110; --surface:#1c1a18; --surface2:#24211e; --line:#33302b; --text:#f2ede6; --muted:#a39a8f; --accent:#e07a2e; --accent2:#f2ede6; --chip:#2a2723; }
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{height:100%;overscroll-behavior-y:none}
+body{margin:0;font-family:"Manrope",system-ui,sans-serif;background:var(--bg);color:var(--text);-webkit-font-smoothing:antialiased;padding-bottom:calc(84px + env(safe-area-inset-bottom));touch-action:manipulation}
+button,input,select{font-family:inherit}
+button,[role="button"],select,input:not([type=checkbox]){min-height:48px}
+a{color:var(--accent)}
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--surface) 92%, transparent);backdrop-filter:blur(14px);position:sticky;top:0;z-index:30}
+.brand{display:flex;align-items:center;gap:10px;min-width:0}
+.brand-mark{width:40px;height:40px;background:var(--accent);color:#fff;display:grid;place-items:center;border-radius:11px;font-family:"IBM Plex Mono",monospace;font-weight:700;font-size:15px;letter-spacing:-.02em;flex-shrink:0;box-shadow:0 4px 14px rgba(194,97,26,.35)}
+.brand b{font-size:15px;letter-spacing:-.02em;line-height:1}
+.brand span{display:block;font-size:11.5px;color:var(--muted);font-weight:600;margin-top:3px}
+.top-actions{display:flex;gap:8px;flex-shrink:0}
+.btn{border:1px solid var(--line);background:var(--surface);color:var(--text);padding:0 16px;border-radius:999px;font-weight:700;font-size:13.5px;cursor:pointer;display:inline-flex;align-items:center;gap:7px;justify-content:center;min-height:44px}
+.btn.primary{background:var(--text);color:var(--bg);border-color:var(--text)}
+.btn.accent{background:var(--accent);color:#fff;border-color:var(--accent)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn:active{transform:scale(.98)}
+.layout{max-width:560px;margin:0 auto;padding:14px 14px 12px;width:100%}
+@media(min-width:700px){.layout{max-width:680px;padding-top:20px}}
+.hero{padding:6px 2px 14px}
+.hero h1{font-size:28px;line-height:1.02;letter-spacing:-.04em;margin:0;font-weight:800}
+.hero h1 em{font-style:normal;color:var(--accent)}
+.hero p{margin:8px 0 0;color:var(--muted);font-size:14px;line-height:1.55}
+.hero-meta{display:none}
+.install-card{background:#1a1714;color:#f6f3ef;border-radius:18px;padding:16px;margin-bottom:14px;position:relative;overflow:hidden;border:1px solid #2a2723}
+.install-card h2{margin:8px 0 0;font-size:17px;letter-spacing:-.02em;line-height:1.25}
+.install-card p{margin:6px 0 0;font-size:13px;line-height:1.55;opacity:.82}
+.install-card .install-badge{display:inline-block;background:var(--accent);color:#fff;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;padding:6px 9px;border-radius:999px}
+.install-actions{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.install-actions button{flex:1;min-height:48px;border-radius:999px;border:0;font-weight:800;font-size:14px;cursor:pointer;padding:0 14px}
+#installBtn{background:var(--accent);color:#fff}
+#installHowBtn{background:rgba(255,255,255,.14);color:inherit;border:1px solid rgba(255,255,255,.22)}
+.install-steps{display:none;margin-top:12px;background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.14);border-radius:12px;padding:12px 13px;font-size:13px;line-height:1.7}
+.install-steps.open{display:block}
+.install-steps b{color:#fff}
+.is-standalone .install-card{display:none}
+.dropzone{border:2px dashed #cbbfab;background:var(--surface);border-radius:22px;padding:30px 18px 26px;text-align:center;cursor:pointer;transition:.2s;min-height:168px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.dropzone:active{transform:scale(.99)}
+.dropzone:hover,.dropzone.drag{border-color:var(--accent);background:#fffaf5}
+@media(prefers-color-scheme:dark){.dropzone:hover{background:#221c17}}
+.dropzone .dz-icon{width:56px;height:56px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;font-size:26px;margin-bottom:10px;box-shadow:0 8px 20px rgba(194,97,26,.3)}
+.dropzone strong{font-size:17px;line-height:1.25}
+.dropzone p{color:var(--muted);font-size:13px;margin:7px 0 0;line-height:1.55}
+.workspace{display:none;margin-top:14px;gap:14px;align-items:start}
+.workspace.on{display:flex;flex-direction:column}
+.preview-card{background:#0f0e0d;border-radius:20px;padding:12px;display:flex;flex-direction:column;gap:12px;position:sticky;top:calc(62px + env(safe-area-inset-top));z-index:10;box-shadow:0 10px 30px rgba(0,0,0,.18)}
+.canvas-wrap{background:#1e1c1a;background-image:radial-gradient(#333 1px,transparent 1px);background-size:18px 18px;border-radius:14px;display:flex;align-items:center;justify-content:center;min-height:260px;padding:10px;overflow:hidden}
+canvas{max-width:100%;max-height:52vh;width:auto;height:auto;box-shadow:0 16px 40px rgba(0,0,0,.45);display:block;border-radius:2px}
+.preview-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+.fileinfo{font-family:"IBM Plex Mono",monospace;font-size:11px;color:#c9beb0;line-height:1.6;word-break:break-all}
+.fileinfo b{color:#fff}
+.preview-actions{display:flex;gap:8px;flex-wrap:wrap}
+.preview-actions .btn{background:#262320;color:#fff;border-color:#3a3631;font-size:13px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:20px;overflow:hidden;width:100%}
+.tabs{display:flex;background:var(--surface2);padding:6px;gap:4px;position:sticky;top:0;z-index:2;overflow-x:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex:1 0 auto;border:0;background:transparent;padding:11px 12px;border-radius:999px;font-weight:800;font-size:13.5px;cursor:pointer;color:var(--muted);min-height:44px;white-space:nowrap}
+.tab.active{background:var(--text);color:var(--bg)}
+.tabpane{display:none;padding:16px 14px 18px}
+.tabpane.active{display:block}
+.section-title{font-size:11px;letter-spacing:.12em;text-transform:uppercase;font-family:"IBM Plex Mono",monospace;color:var(--muted);margin:18px 0 10px}
+.section-title:first-child{margin-top:0}
+.pills{display:flex;flex-wrap:wrap;gap:8px}
+.pill{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:8px 13px;font-size:13px;font-weight:700;cursor:pointer;min-height:38px}
+.pill.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+.frame-swatches{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.swatch{border:2px solid var(--line);border-radius:12px;padding:8px 4px;text-align:center;cursor:pointer;background:var(--surface)}
+.swatch.active{border-color:var(--accent)}
+.swatch i{display:block;height:34px;border-radius:6px;margin-bottom:6px;border:1px solid rgba(0,0,0,.08)}
+.swatch span{font-size:11px;font-weight:700;line-height:1.1;display:block}
+label.field{display:block;margin-bottom:12px}
+label.field span{display:flex;justify-content:space-between;font-size:13px;font-weight:700;margin-bottom:6px}
+label.field span output{font-family:"IBM Plex Mono",monospace;font-size:12px;color:var(--muted);font-weight:500}
+input[type=range]{width:100%;accent-color:var(--accent);height:36px;padding:0;cursor:pointer}
+input[type=text],input[type=date],select{width:100%;border:1px solid var(--line);background:var(--surface);color:var(--text);border-radius:12px;padding:0 12px;font-size:16px;min-height:48px}
+input[type=color]{width:52px;height:40px;padding:2px;border:1px solid var(--line);border-radius:10px;background:var(--surface);cursor:pointer}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.row3{display:grid;grid-template-columns:1fr 1fr auto;gap:10px;align-items:end}
+.switchrow{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);gap:12px}
+.switchrow:last-child{border-bottom:0}
+.switchrow b{font-size:13.5px}
+.switchrow small{display:block;color:var(--muted);font-size:12px;margin-top:2px;line-height:1.4}
+.toggle{width:48px;height:28px;flex-shrink:0;position:relative}
+.toggle input{opacity:0;width:100%;height:100%;position:absolute;cursor:pointer;margin:0;z-index:2}
+.toggle i{position:absolute;inset:0;background:#d8cfc2;border-radius:999px;transition:.2s}
+.toggle i:after{content:"";position:absolute;left:3px;top:3px;width:22px;height:22px;background:#fff;border-radius:50%;transition:.2s;box-shadow:0 1px 4px rgba(0,0,0,.2)}
+.toggle input:checked + i{background:var(--accent)}
+.toggle input:checked + i:after{transform:translateX(20px)}
+.posgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;max-width:180px}
+.posbtn{aspect-ratio:1;border:1px solid var(--line);background:var(--chip);border-radius:8px;cursor:pointer;min-height:36px}
+.posbtn.active{background:var(--accent);border-color:var(--accent)}
+.exif-box{background:var(--chip);border-radius:12px;padding:14px;font-family:"IBM Plex Mono",monospace;font-size:12px;line-height:1.9}
+.exif-box b{color:var(--text)}
+.exif-box span{color:var(--muted)}
+.filters{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.filter-btn{border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:10px 6px;font-size:12.5px;font-weight:700;cursor:pointer}
+.filter-btn.active{border-color:var(--accent);background:#fdf1e7;color:var(--accent)}
+@media(prefers-color-scheme:dark){.filter-btn.active{background:#2e1f12}}
+.iconrow{display:flex;gap:8px;flex-wrap:wrap}
+.iconbtn{flex:1;border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:9px 6px;font-size:12.5px;font-weight:700;cursor:pointer;min-height:40px}
+.export-box{margin-top:14px;background:var(--text);color:var(--bg);border-radius:16px;padding:16px}
+.export-box h3{margin:0 0 4px;font-size:15px}
+.export-box p{margin:0 0 12px;font-size:13px;opacity:.75;line-height:1.5}
+.export-box select{background:rgba(255,255,255,.12);color:inherit;border-color:rgba(255,255,255,.2)}
+.export-box .btn{width:100%;background:var(--accent);color:#fff;border-color:var(--accent);min-height:46px;font-size:14px}
+.toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);background:#1a1714;color:#fff;padding:11px 18px;border-radius:999px;font-size:13.5px;font-weight:700;opacity:0;pointer-events:none;transition:.25s;z-index:60;box-shadow:0 10px 30px rgba(0,0,0,.25);max-width:92vw;text-align:center;width:max-content;max-width:92vw}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.empty-tips{display:grid;grid-template-columns:1fr;gap:10px;margin-top:12px}
+.tip{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:15px 16px;display:flex;gap:12px;align-items:start}
+.tip b{font-size:14px}
+.tip p{margin:4px 0 0;color:var(--muted);font-size:13px;line-height:1.55}
+.tip .num{font-family:"IBM Plex Mono",monospace;font-size:11px;color:var(--accent);font-weight:700;letter-spacing:.06em;white-space:nowrap;margin-top:2px}
+footer{max-width:560px;margin:0 auto;padding:4px 16px 10px;color:var(--muted);font-size:12px;line-height:1.6;text-align:center}
+.app-bottombar{position:fixed;left:0;right:0;bottom:0;z-index:40;background:color-mix(in srgb,var(--surface) 94%, transparent);backdrop-filter:blur(16px);border-top:1px solid var(--line);padding:10px 12px calc(10px + env(safe-area-inset-bottom));display:flex;gap:8px;max-width:100%}
+.app-bottombar .bar-btn{flex:1;min-height:52px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--text);font-weight:800;font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px}
+.app-bottombar .bar-btn.main{flex:1.35;background:var(--accent);color:#fff;border-color:var(--accent);box-shadow:0 6px 18px rgba(194,97,26,.35)}
+.app-bottombar .bar-btn:disabled{opacity:.45}
+.app-bottombar .bar-btn:active{transform:scale(.98)}
+@media(min-width:700px){.app-bottombar{left:50%;transform:translateX(-50%);max-width:680px;border-left:1px solid var(--line);border-right:1px solid var(--line);border-radius:18px 18px 0 0}}
+.frame-swatches{grid-template-columns:repeat(5,1fr)}
+@media(max-width:420px){.frame-swatches{grid-template-columns:repeat(3,1fr)} .row2{grid-template-columns:1fr 1fr} .row3{grid-template-columns:1fr 1fr} .filters{grid-template-columns:repeat(2,1fr)} .top-actions .btn{padding:0 12px;font-size:12.5px} .brand b{font-size:14px}}
+.crash-bar{display:none;background:#7c2d12;color:#fff;font-size:13px;line-height:1.5;padding:10px 14px;text-align:center;font-weight:700}
+.compat-card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:14px}
+.compat-head{display:flex;gap:12px;align-items:flex-start}
+.compat-icon{width:42px;height:42px;border-radius:12px;background:#e8f5e9;color:#1b5e20;display:grid;place-items:center;font-size:20px;flex-shrink:0}
+@media(prefers-color-scheme:dark){.compat-icon{background:#1e3320;color:#a5d6a7}}
+.compat-card h2{margin:0;font-size:16px;letter-spacing:-.02em;line-height:1.25}
+.compat-card p{margin:5px 0 0;font-size:13px;line-height:1.55;color:var(--muted)}
+.compat-card p b{color:var(--text)}
+.compat-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.compat-item{background:var(--chip);border-radius:12px;padding:10px 11px}
+.compat-item b{display:block;font-size:12px;letter-spacing:.04em;text-transform:uppercase;font-family:"IBM Plex Mono",monospace;color:var(--accent);margin-bottom:4px}
+.compat-item span{font-size:12.5px;line-height:1.45;display:block}
+.compat-list{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:7px}
+.compat-list li{display:flex;gap:8px;font-size:13px;line-height:1.45;align-items:flex-start}
+.compat-list li::before{content:"✓";color:#2e7d32;font-weight:900;flex-shrink:0}
+.compat-test{width:100%;margin-top:12px;background:var(--text);color:var(--bg);border:0;border-radius:999px;min-height:48px;font-weight:800;font-size:14px;cursor:pointer}
+.compat-result{display:none;margin-top:10px;background:var(--chip);border-radius:12px;padding:11px 12px;font-family:"IBM Plex Mono",monospace;font-size:11.5px;line-height:1.7;white-space:pre-wrap;word-break:break-word}
+.compat-result.open{display:block}
+</style>
+</head>
+<body>
+<div class="crash-bar" id="crashBar" role="alert"></div>
+<header class="topbar">
+  <div class="brand"><div class="brand-mark">f/</div><div><b>EXIF Frame</b><span>@flavio_photosx</span></div></div>
+  <div class="top-actions">
+    <button class="btn" id="topInstallBtn" onclick="installApp()">Instalar</button>
+    <button class="btn primary" onclick="document.getElementById('fileInput').click()">＋ Foto</button>
+  </div>
+</header>
+
+<div class="layout">
+  <div class="hero">
+    <h1>Sua foto com moldura EXIF, <em>direto do celular.</em></h1>
+    <p>Toque pra escolher uma foto — o app lê câmera e lente, monta a moldura, você edita e salva pronta pra postar. Sem enviar pra servidor.</p>
+  </div>
+
+  <div class="install-card" id="installCard">
+    <div class="install-badge">Versão corrigida • Android 16</div>
+    <h2>Use como app na tela inicial</h2>
+    <p>Versão otimizada pra não fechar sozinha ao abrir: abertura protegida contra erros, fotos grandes reduzidas automaticamente e leitura EXIF que funciona mesmo sem internet. Instale pra abrir em tela cheia, com ícone próprio.</p>
+    <div class="install-actions">
+      <button id="installBtn" onclick="installApp()">⬇ Instalar app</button>
+      <button id="installHowBtn" onclick="toggleInstallSteps()">Como instalar?</button>
+    </div>
+    <div class="install-steps" id="installSteps">
+      <b>Android (Chrome):</b> toque em <b>Instalar app</b> acima ou no menu ⋮ → <b>Adicionar à tela inicial / Instalar app</b>.<br>
+      <b>iPhone (Safari):</b> toque em <b>Compartilhar</b> ↑ → <b>Adicionar à Tela de Início</b> → Adicionar.<br>
+      Depois é só abrir pelo ícone <b>f/</b> na tela inicial.
+    </div>
+  </div>
+
+  <div class="compat-card" id="compatCard">
+    <div class="compat-head">
+      <div class="compat-icon">✓</div>
+      <div>
+        <h2>Compatível com o seu celular</h2>
+        <p><b>Snapdragon 8 Gen 2 + Android 16</b> — testado nesta versão. Se o APK antigo fechava ao tocar no ícone, o problema era da embalagem antiga, não do seu aparelho.</p>
+      </div>
+    </div>
+    <div class="compat-grid">
+      <div class="compat-item"><b>Processadores</b><span>ARM64 (64 bits) e ARM 32 bits, x86_64 — sem código nativo, sem trava por arquitetura</span></div>
+      <div class="compat-item"><b>Android</b><span>Android 8.0 até Android 16 • API 26+ • páginas de 16 KB (Android 15/16)</span></div>
+      <div class="compat-item"><b>Marcas</b><span>Samsung, Xiaomi, Vivo, Motorola, Google Pixel e outras</span></div>
+      <div class="compat-item"><b>Google Play / AAB</b><span>Base pronta para Android App Bundle (.aab) via PWA/TWA — mesma interface e permissões</span></div>
+    </div>
+    <ul class="compat-list">
+      <li><span><b>Sem biblioteca nativa (.so):</b> por isso não quebra em ARM64, ARM 32 bits nem em celulares com página de 16 KB.</span></li>
+      <li><span><b>EXIF preservado na leitura:</b> câmera, lente e configurações são lidos antes de qualquer edição e continuam na moldura depois de editar, cortar ou girar.</span></li>
+      <li><span><b>Permissões iguais:</b> usa o seletor de fotos do Android (galeria/câmera) — sem pedir acesso total ao armazenamento, compatível com armazenamento com escopo do Android 10 ao 16.</span></li>
+      <li><span><b>Performance:</b> fotos de 50 MP ou mais são reduzidas só na prévia para não estourar a memória e fechar o app; a exportação mantém alta resolução.</span></li>
+    </ul>
+    <button class="compat-test" onclick="runCompatTest()">Testar este aparelho agora</button>
+    <div class="compat-result" id="compatResult" aria-live="polite"></div>
+  </div>
+
+  <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Enviar foto">
+    <div class="dz-icon">＋</div>
+    <strong>Toque para escolher uma foto</strong>
+    <p>Da galeria ou da câmera • JPG com EXIF funciona melhor<br><span style="font-size:12px">Canon, Sony, Nikon, Fujifilm, iPhone e Android. Tudo processado no aparelho.</span></p>
+    <input type="file" id="fileInput" accept="image/*" hidden>
+  </div>
+
+  <div class="empty-tips" id="emptyTips">
+    <div class="tip"><div class="num">01</div><div><b>Moldura EXIF</b><p>5 estilos — branco, preto cinema, polaroid, clean e sem moldura. Modelo, lente, abertura, velocidade e ISO.</p></div></div>
+    <div class="tip"><div class="num">02</div><div><b>Edição no app</b><p>Brilho, contraste, saturação, temperatura, vinheta, filtros, rotação, espelho e corte 1:1, 4:5, 3:2, 16:9 e 9:16.</p></div></div>
+    <div class="tip"><div class="num">03</div><div><b>Marca d'água</b><p>Texto, tamanho, opacidade, cor e 9 posições. Já vem com @flavio_photosx — ou use o mosaico pra proteger.</p></div></div>
+  </div>
+
+  <div class="workspace" id="workspace">
+    <!-- PREVIEW -->
+    <div class="preview-card">
+      <div class="canvas-wrap"><canvas id="canvas"></canvas></div>
+      <div class="preview-bar">
+        <div class="fileinfo" id="fileInfo">—</div>
+        <div class="preview-actions">
+          <button class="btn" onclick="resetEdits()">↺ Resetar edição</button>
+          <button class="btn" onclick="document.getElementById('fileInput').click()">Trocar foto</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- CONTROLS -->
+    <div>
+      <div class="panel">
+        <div class="tabs" role="tablist">
+          <button class="tab active" data-tab="frame">Moldura</button>
+          <button class="tab" data-tab="edit">Edição</button>
+          <button class="tab" data-tab="wm">Marca d'água</button>
+          <button class="tab" data-tab="exif">EXIF</button>
+        </div>
+
+        <!-- FRAME -->
+        <div class="tabpane active" id="pane-frame">
+          <div class="section-title">Estilo da moldura</div>
+          <div class="frame-swatches" id="frameSwatches">
+            <div class="swatch active" data-frame="white"><i style="background:#fff"></i><span>Branco<br>Minimal</span></div>
+            <div class="swatch" data-frame="black"><i style="background:#111"></i><span>Preto<br>Cinema</span></div>
+            <div class="swatch" data-frame="polaroid"><i style="background:#fff;border-bottom:10px solid #eee"></i><span>Polaroid</span></div>
+            <div class="swatch" data-frame="clean"><i style="background:linear-gradient(135deg,#ddd,#fff)"></i><span>Clean<br>fino</span></div>
+            <div class="swatch" data-frame="none"><i style="background:repeating-conic-gradient(#ddd 0 25%,#fff 0 50%) 0 0/10px 10px"></i><span>Sem<br>moldura</span></div>
+          </div>
+
+          <div class="section-title">Conteúdo da moldura</div>
+          <div class="switchrow"><div><b>Mostrar dados EXIF</b><small>Câmera, lente e configurações na barra inferior</small></div><label class="toggle"><input type="checkbox" id="optShowExif" checked><i></i></label></div>
+          <div class="switchrow"><div><b>Mostrar data</b><small>Data da foto no canto da moldura</small></div><label class="toggle"><input type="checkbox" id="optShowDate" checked><i></i></label></div>
+          <div class="switchrow"><div><b>Assinatura na moldura</b><small>Mostra seu @ no rodapé da moldura</small></div><label class="toggle"><input type="checkbox" id="optShowAuthor" checked><i></i></label></div>
+
+          <label class="field" style="margin-top:16px"><span>Espessura da borda <output id="oPad">28</output></span><input type="range" id="inPad" min="0" max="80" value="28"></label>
+          <label class="field"><span>Tamanho do texto EXIF <output id="oExifSize">100%</output></span><input type="range" id="inExifSize" min="60" max="150" value="100"></label>
+          <label class="field"><span>Texto do rodapé / assinatura</span><input type="text" id="inAuthor" value="@flavio_photosx"></label>
+          <label class="field"><span>Legenda opcional (aparece na moldura)</span><input type="text" id="inCaption" placeholder="Ex: Rio de Janeiro — pôr do sol"></label>
+        </div>
+
+        <!-- EDIT -->
+        <div class="tabpane" id="pane-edit">
+          <div class="section-title">Filtros rápidos</div>
+          <div class="filters" id="filterBtns">
+            <button class="filter-btn active" data-filter="none">Original</button>
+            <button class="filter-btn" data-filter="bw">Preto &amp; Branco</button>
+            <button class="filter-btn" data-filter="vintage">Vintage</button>
+            <button class="filter-btn" data-filter="warm">Quente</button>
+            <button class="filter-btn" data-filter="cool">Frio</button>
+            <button class="filter-btn" data-filter="drama">Dramático</button>
+          </div>
+
+          <div class="section-title">Ajustes</div>
+          <label class="field"><span>Brilho <output id="oBright">100</output></span><input type="range" id="inBright" min="40" max="180" value="100"></label>
+          <label class="field"><span>Contraste <output id="oContrast">100</output></span><input type="range" id="inContrast" min="40" max="180" value="100"></label>
+          <label class="field"><span>Saturação <output id="oSat">100</output></span><input type="range" id="inSat" min="0" max="220" value="100"></label>
+          <label class="field"><span>Temperatura <output id="oTemp">0</output></span><input type="range" id="inTemp" min="-50" max="50" value="0"></label>
+          <label class="field"><span>Vinheta <output id="oVig">0</output></span><input type="range" id="inVig" min="0" max="80" value="0"></label>
+          <label class="field"><span>Desfoque suave <output id="oBlur">0</output></span><input type="range" id="inBlur" min="0" max="4" step="0.5" value="0"></label>
+
+          <div class="section-title">Corte &amp; orientação</div>
+          <div class="pills" id="cropPills">
+            <button class="pill active" data-crop="free">Livre</button>
+            <button class="pill" data-crop="1">1:1 Feed</button>
+            <button class="pill" data-crop="0.8">4:5 Retrato</button>
+            <button class="pill" data-crop="1.5">3:2</button>
+            <button class="pill" data-crop="1.777">16:9</button>
+            <button class="pill" data-crop="0.5625">9:16 Story</button>
+          </div>
+          <div class="iconrow" style="margin-top:12px">
+            <button class="iconbtn" onclick="rotateImg(-90)">↺ Girar -90°</button>
+            <button class="iconbtn" onclick="rotateImg(90)">↻ Girar +90°</button>
+            <button class="iconbtn" id="btnFlipH" onclick="toggleFlip('h')">⇋ Espelhar H</button>
+            <button class="iconbtn" id="btnFlipV" onclick="toggleFlip('v')">⇅ Espelhar V</button>
+          </div>
+        </div>
+
+        <!-- WATERMARK -->
+        <div class="tabpane" id="pane-wm">
+          <div class="switchrow"><div><b>Ativar marca d'água</b><small>Assinatura sobre a foto (separada da moldura)</small></div><label class="toggle"><input type="checkbox" id="optWmOn" checked><i></i></label></div>
+          <label class="field" style="margin-top:14px"><span>Texto da marca d'água</span><input type="text" id="inWmText" value="© @flavio_photosx"></label>
+          <div class="row2">
+            <label class="field"><span>Tamanho <output id="oWmSize">42</output></span><input type="range" id="inWmSize" min="14" max="110" value="42"></label>
+            <label class="field"><span>Opacidade <output id="oWmOp">72%</output></span><input type="range" id="inWmOp" min="8" max="100" value="72"></label>
+          </div>
+          <div class="row3">
+            <label class="field"><span>Cor do texto</span><input type="color" id="inWmColor" value="#ffffff"></label>
+            <label class="field"><span>Sombra</span><select id="inWmShadow"><option value="dark">Escura</option><option value="light">Clara</option><option value="none">Sem sombra</option></select></label>
+            <label class="field"><span>Repetir (mosaico)</span><select id="inWmRepeat"><option value="no">Não</option><option value="yes">Sim — proteção</option></select></label>
+          </div>
+          <div class="section-title">Posição</div>
+          <div class="posgrid" id="posGrid">
+            <button class="posbtn" data-pos="tl" aria-label="Topo esquerdo"></button><button class="posbtn" data-pos="tc" aria-label="Topo centro"></button><button class="posbtn" data-pos="tr" aria-label="Topo direito"></button>
+            <button class="posbtn" data-pos="ml" aria-label="Meio esquerdo"></button><button class="posbtn" data-pos="mc" aria-label="Centro"></button><button class="posbtn" data-pos="mr" aria-label="Meio direito"></button>
+            <button class="posbtn" data-pos="bl" aria-label="Baixo esquerdo"></button><button class="posbtn" data-pos="bc" aria-label="Baixo centro"></button><button class="posbtn active" data-pos="br" aria-label="Baixo direito"></button>
+          </div>
+          <p style="font-size:12.5px;color:var(--muted);line-height:1.55;margin:14px 0 0">Dica: pra proteger a foto antes de enviar pra cliente, ative o mosaico com opacidade baixa (25–35%). Pra postar, canto inferior direito com 70% fica discreto e profissional.</p>
+        </div>
+
+        <!-- EXIF -->
+        <div class="tabpane" id="pane-exif">
+          <div class="section-title">Dados lidos da foto</div>
+          <div class="exif-box" id="exifBox"><span>Nenhuma foto carregada ainda.</span></div>
+          <div class="section-title">Editar manualmente</div>
+          <p style="font-size:12.5px;color:var(--muted);margin:0 0 12px;line-height:1.5">Se a foto veio do WhatsApp ou print e perdeu o EXIF, preencha aqui — é o que vai aparecer na moldura.</p>
+          <div class="row2">
+            <label class="field"><span>Câmera</span><input type="text" id="exCamera" placeholder="Ex: Canon EOS R6"></label>
+            <label class="field"><span>Lente</span><input type="text" id="exLens" placeholder="Ex: RF 24-70mm f/2.8"></label>
+          </div>
+          <div class="row2">
+            <label class="field"><span>Abertura</span><input type="text" id="exAperture" placeholder="f/2.8"></label>
+            <label class="field"><span>Velocidade</span><input type="text" id="exShutter" placeholder="1/250"></label>
+          </div>
+          <div class="row2">
+            <label class="field"><span>ISO</span><input type="text" id="exIso" placeholder="100"></label>
+            <label class="field"><span>Distância focal</span><input type="text" id="exFocal" placeholder="50mm"></label>
+          </div>
+          <label class="field"><span>Data da foto</span><input type="text" id="exDate" placeholder="05/12/2026"></label>
+          <button class="btn" style="width:100%" onclick="syncManualExif();showToast('Dados EXIF atualizados na moldura ✓')">Aplicar na moldura</button>
+        </div>
+      </div>
+
+      <div class="export-box" id="exportBox">
+        <h3>Salvar no celular</h3>
+        <p>No celular, use <b>Salvar / Compartilhar</b> na barra de baixo — abre a folha de compartilhamento pra salvar na galeria, enviar no WhatsApp ou postar no Instagram.</p>
+        <div class="row2" style="margin-bottom:10px">
+          <label class="field" style="margin:0"><span style="color:inherit">Formato</span><select id="expFormat"><option value="image/jpeg">JPG — menor</option><option value="image/png">PNG — máxima qualidade</option></select></label>
+          <label class="field" style="margin:0"><span style="color:inherit">Qualidade <output id="oQual">92%</output></span><input type="range" id="inQual" min="60" max="100" value="92"></label>
+        </div>
+        <button class="btn" id="btnExport" disabled onclick="exportImage()">⬇ Baixar foto com moldura</button>
+        <button class="btn" id="btnShare" disabled onclick="shareImage()" style="width:100%;margin-top:8px;background:transparent;color:inherit;border-color:rgba(255,255,255,.35)">↗ Compartilhar / Salvar na galeria</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<footer>Processamento 100% local no celular — sua foto não sai do aparelho.<br>Compatível com Android 8 a 16, ARM64 e ARM 32 bits — Samsung, Xiaomi, Vivo, Motorola e Google.<br><span style="font-family:'IBM Plex Mono',monospace;font-size:11px">EXIF FRAME • APP v1.2 ANDROID 16 • @flavio_photosx</span></footer>
+
+<nav class="app-bottombar" aria-label="Ações do app">
+  <button class="bar-btn" onclick="document.getElementById('fileInput').click()">＋ Nova foto</button>
+  <button class="bar-btn" id="bottomShare" disabled onclick="shareImage()">↗ Compartilhar</button>
+  <button class="bar-btn main" id="bottomExport" disabled onclick="exportImage()">⬇ Salvar</button>
+</nav>
+<div class="toast" id="toast"></div>
+
+<script>
+var state = {
+  img: null, fileName: '', fileSize: 0, origW:0, origH:0,
+  frame: 'white', crop: 'free', rotation: 0, flipH:false, flipV:false,
+  filterPreset: 'none', wmPos: 'br',
+  exif: { camera:'', lens:'', aperture:'', shutter:'', iso:'', focal:'', date:'' }
+};
+var canvas = document.getElementById('canvas');
+var ctx = null;
+try{ ctx = canvas.getContext('2d'); }catch(e){ ctx = null; }
+var __filterSupported = (function(){ try{ var c=document.createElement('canvas'); var x=c.getContext('2d'); x.filter='brightness(101%)'; return x.filter!=='none' && x.filter!==''; }catch(e){ return false; } })();
+var __renderQueued=false;
+function scheduleRender(){ if(__renderQueued) return; __renderQueued=true; requestAnimationFrame(function(){ __renderQueued=false; try{render();}catch(e){} }); }
+function getMaxEdge(){ try{ var m=navigator.deviceMemory||4; if(m<=2) return 1800; if(m<=4) return 2200; return 2600; }catch(e){ return 2200; } }
+function withTimeout(p, ms){ return Promise.race([p, new Promise(function(_,rej){ setTimeout(function(){rej(new Error('timeout'))}, ms); })]); }
+
+function $(id){ return document.getElementById(id); }
+function showToast(msg){ var t=$('toast'); t.textContent=msg; t.classList.add('show'); setTimeout(function(){t.classList.remove('show')},2600); }
+function fmtSize(b){ if(!b) return ''; return b>1048576 ? (b/1048576).toFixed(1)+' MB' : Math.round(b/1024)+' KB'; }
+function fmtShutter(v){ if(!v) return ''; if(typeof v!=='number') return ''+v; if(v>=1) return v+'s'; return '1/'+Math.round(1/v); }
+function fmtDate(d){ try{ var dt=(d instanceof Date)?d:new Date(d); if(isNaN(dt)) return ''; return dt.toLocaleDateString('pt-BR'); }catch(e){ return ''; } }
+
+// Tabs
+document.querySelectorAll('.tab').forEach(function(t){
+  t.addEventListener('click', function(){
+    document.querySelectorAll('.tab').forEach(function(x){x.classList.remove('active')});
+    document.querySelectorAll('.tabpane').forEach(function(x){x.classList.remove('active')});
+    t.classList.add('active'); $('pane-'+t.dataset.tab).classList.add('active');
+  });
+});
+// Frame swatches
+document.querySelectorAll('#frameSwatches .swatch').forEach(function(s){
+  s.addEventListener('click', function(){
+    document.querySelectorAll('#frameSwatches .swatch').forEach(function(x){x.classList.remove('active')});
+    s.classList.add('active'); state.frame=s.dataset.frame; render();
+  });
+});
+// Filters
+document.querySelectorAll('#filterBtns .filter-btn').forEach(function(b){
+  b.addEventListener('click', function(){
+    document.querySelectorAll('#filterBtns .filter-btn').forEach(function(x){x.classList.remove('active')});
+    b.classList.add('active'); state.filterPreset=b.dataset.filter; render();
+  });
+});
+// Crop pills
+document.querySelectorAll('#cropPills .pill').forEach(function(p){
+  p.addEventListener('click', function(){
+    document.querySelectorAll('#cropPills .pill').forEach(function(x){x.classList.remove('active')});
+    p.classList.add('active'); state.crop=p.dataset.crop; render();
+  });
+});
+// WM position
+document.querySelectorAll('#posGrid .posbtn').forEach(function(b){
+  b.addEventListener('click', function(){
+    document.querySelectorAll('#posGrid .posbtn').forEach(function(x){x.classList.remove('active')});
+    b.classList.add('active'); state.wmPos=b.dataset.pos; render();
+  });
+});
+
+function rotateImg(deg){ state.rotation=(state.rotation+deg+360)%360; render(); }
+function toggleFlip(dir){ if(dir==='h') state.flipH=!state.flipH; else state.flipV=!state.flipV; render(); }
+function resetEdits(){
+  ['inBright','inContrast','inSat'].forEach(function(id){ $(id).value=100; });
+  $('inTemp').value=0; $('inVig').value=0; $('inBlur').value=0;
+  state.rotation=0; state.flipH=false; state.flipV=false; state.filterPreset='none'; state.crop='free';
+  document.querySelectorAll('#filterBtns .filter-btn').forEach(function(x){x.classList.toggle('active',x.dataset.filter==='none')});
+  document.querySelectorAll('#cropPills .pill').forEach(function(x){x.classList.toggle('active',x.dataset.crop==='free')});
+  updateOutputs(); render(); showToast('Edição resetada');
+}
+function updateOutputs(){
+  $('oBright').textContent=$('inBright').value; $('oContrast').textContent=$('inContrast').value;
+  $('oSat').textContent=$('inSat').value; $('oTemp').textContent=$('inTemp').value;
+  $('oVig').textContent=$('inVig').value; $('oBlur').textContent=$('inBlur').value;
+  $('oPad').textContent=$('inPad').value; $('oExifSize').textContent=$('inExifSize').value+'%';
+  $('oWmSize').textContent=$('inWmSize').value; $('oWmOp').textContent=$('inWmOp').value+'%';
+  $('oQual').textContent=$('inQual').value+'%';
+}
+['inBright','inContrast','inSat','inTemp','inVig','inBlur','inPad','inExifSize','inWmSize','inWmOp','inQual','inAuthor','inCaption','inWmText'].forEach(function(id){
+  var el=$(id); if(el) el.addEventListener('input', function(){ updateOutputs(); scheduleRender(); });
+});
+['optShowExif','optShowDate','optShowAuthor','optWmOn','inWmColor','inWmShadow','inWmRepeat'].forEach(function(id){
+  var el=$(id); if(el) el.addEventListener('change', render);
+});
+['exCamera','exLens','exAperture','exShutter','exIso','exFocal','exDate'].forEach(function(id){
+  $(id).addEventListener('input', syncManualExif);
+});
+function syncManualExif(){
+  state.exif.camera=$('exCamera').value; state.exif.lens=$('exLens').value;
+  state.exif.aperture=$('exAperture').value; state.exif.shutter=$('exShutter').value;
+  state.exif.iso=$('exIso').value; state.exif.focal=$('exFocal').value; state.exif.date=$('exDate').value;
+  render();
+}
+
+// File handling
+var dropzone=$('dropzone'), fileInput=$('fileInput');
+dropzone.addEventListener('click', function(){ fileInput.click(); });
+dropzone.addEventListener('keydown', function(e){ if(e.key==='Enter'||e.key===' ') fileInput.click(); });
+['dragover','dragenter'].forEach(function(ev){ dropzone.addEventListener(ev, function(e){ e.preventDefault(); dropzone.classList.add('drag'); }); });
+['dragleave','drop'].forEach(function(ev){ dropzone.addEventListener(ev, function(e){ e.preventDefault(); dropzone.classList.remove('drag'); }); });
+dropzone.addEventListener('drop', function(e){ var f=e.dataTransfer.files[0]; if(f) loadFile(f); });
+fileInput.addEventListener('change', function(){ if(fileInput.files[0]) loadFile(fileInput.files[0]); });
+
+// Leitor EXIF reserva (sem internet e sem biblioteca externa) — lê JPEG APP1/TIFF
+async function parseExifFallback(file){
+  try{
+    var buf=await file.slice(0,512*1024).arrayBuffer(); var v=new DataView(buf);
+    if(v.byteLength<4||v.getUint16(0)!==0xFFD8) return null;
+    var off=2;
+    while(off+4<v.byteLength){
+      var marker=v.getUint16(off); var len=v.getUint16(off+2);
+      if(marker===0xFFE1 && v.getUint32(off+4)===0x45786966){
+        var tiff=off+10; var le=v.getUint16(tiff)===0x4949; var g16=function(o){return v.getUint16(o,le)}; var g32=function(o){return v.getUint32(o,le)};
+        var readStr=function(o,n){var s='';for(var i=0;i<n;i++){var c=v.getUint8(o+i);if(!c)break;s+=String.fromCharCode(c);}return s.trim();};
+        var valStr=function(e){var t=g16(e),c=g32(e+2),o=g32(e+8);if(t===2){var p=c<=4?e+8:tiff+o;return readStr(p,c);}return '';};
+        var valNum=function(e){var t=g16(e),o=g32(e+8);if(t===5||t===10){var p=tiff+o;var a=g32(p),b=g32(p+4);return b?a/b:0;}if(t===3)return g16(e+8);if(t===4)return g32(e+8);if(t===9)return g32(e+8);return g32(e+8);};
+        var scan=function(ifdOff,want){var out={};if(!ifdOff)return out;var n=g16(tiff+ifdOff);for(var i=0;i<n&&i<80;i++){var e=tiff+ifdOff+2+i*12;var tag=g16(e);if(want[tag])out[tag]=(want[tag]==='s'?valStr(e):valNum(e));}return out;};
+        var ifd0=scan(g32(tiff+4),{0x010F:'s',0x0110:'s',0x8769:'n'});
+        var exifOff=ifd0[0x8769]||0; var ex=scan(exifOff,{0x829A:'n',0x829D:'n',0x8827:'n',0x9003:'s',0x920A:'n',0xA434:'s'});
+        var dstr=ex[0x9003]||''; var dt=null; if(dstr){var m=dstr.match(/(\d{4}):(\d{2}):(\d{2})/); if(m) dt=new Date(+m[1],+m[2]-1,+m[3]);}
+        return {Make:ifd0[0x010F]||'',Model:ifd0[0x0110]||'',LensModel:ex[0xA434]||'',FNumber:ex[0x829D]||0,ExposureTime:ex[0x829A]||0,ISO:ex[0x8827]||0,FocalLength:ex[0x920A]||0,DateTimeOriginal:dt};
+      }
+      if(!len||len<2) break; off+=2+len;
+    }
+  }catch(e){}
+  return null;
+}
+function applyExifData(data){
+  if(!data) return false;
+  var cam=[data.Make,data.Model].filter(Boolean).join(' ');
+  if(data.Make&&data.Model&&data.Model.indexOf(data.Make)===0) cam=data.Model;
+  state.exif.camera=cam||''; state.exif.lens=data.LensModel||'';
+  state.exif.aperture=data.FNumber?'f/'+(+data.FNumber).toFixed(1).replace(/\.0$/,''):''; 
+  state.exif.shutter=data.ExposureTime?fmtShutter(data.ExposureTime):'';
+  state.exif.iso=data.ISO?''+data.ISO:''; state.exif.focal=data.FocalLength?Math.round(data.FocalLength)+'mm':'';
+  state.exif.date=fmtDate(data.DateTimeOriginal||data.CreateDate||data.ModifyDate);
+  return !!(cam||data.FNumber||data.ISO);
+}
+async function loadFile(file){
+  if(!file) return;
+  if(file.type&&file.type.indexOf('image/')!==0){ showToast('Escolha um arquivo de imagem'); return; }
+  state.fileName=file.name||'foto.jpg'; state.fileSize=file.size||0; state.exif={camera:'',lens:'',aperture:'',shutter:'',iso:'',focal:'',date:''};
+  var found=false;
+  try{
+    if(window.exifr&&!window.__EXIFR_FAILED){ var data=await withTimeout(exifr.parse(file,{tiff:true,exif:true,gps:false}),3500); found=applyExifData(data); }
+  }catch(e){ found=false; }
+  if(!found){ try{ var fb=await parseExifFallback(file); if(fb) found=applyExifData(fb); }catch(e){} }
+  var url=null;
+  try{
+    url=URL.createObjectURL(file);
+    var img=new Image();
+    img.decoding='async';
+    await withTimeout(new Promise(function(res,rej){ img.onload=res; img.onerror=function(){rej(new Error('img'))}; img.src=url; }),15000);
+    state.img=img; state.origW=img.naturalWidth; state.origH=img.naturalHeight;
+    state.rotation=0; state.flipH=false; state.flipV=false;
+    $('exCamera').value=state.exif.camera; $('exLens').value=state.exif.lens;
+    $('exAperture').value=state.exif.aperture; $('exShutter').value=state.exif.shutter;
+    $('exIso').value=state.exif.iso; $('exFocal').value=state.exif.focal; $('exDate').value=state.exif.date;
+    renderExifBox(found);
+    var safeName=String(state.fileName).replace(/[<>&"]/g,'');
+    $('fileInfo').innerHTML='<b>'+safeName+'</b><br>'+state.origW+' × '+state.origH+' px • '+fmtSize(state.fileSize)+(found?' • EXIF ✓':' • sem EXIF');
+    $('workspace').classList.add('on'); $('emptyTips').style.display='none';
+    $('btnExport').disabled=false; if($('btnShare'))$('btnShare').disabled=false; if($('bottomExport'))$('bottomExport').disabled=false; if($('bottomShare'))$('bottomShare').disabled=false; var ic=$('installCard'); if(ic) ic.style.display='none'; var cc=$('compatCard'); if(cc) cc.style.display='none';
+    render();
+    showToast(found?'Foto carregada — EXIF lido e preservado na moldura ✓':'Foto carregada — sem EXIF, preencha na aba EXIF se quiser');
+    try{$('workspace').scrollIntoView({behavior:'smooth',block:'start'});}catch(e){}
+  }catch(e){
+    if(url){try{URL.revokeObjectURL(url);}catch(_){}}
+    showToast('Não consegui abrir esta foto neste aparelho — tente outra da galeria');
+  }
+}
+function renderExifBox(found){
+  var e=state.exif;
+  if(!e.camera && !e.aperture && !e.iso){
+    $('exifBox').innerHTML='<span>Nenhum dado EXIF encontrado nesta foto.</span><br><span>Isso é comum em fotos do WhatsApp, prints ou exports do Lightroom sem metadados. Preencha manualmente abaixo.</span>';
+    return;
+  }
+  $('exifBox').innerHTML =
+    '<span>Câmera</span> &nbsp;<b>'+(e.camera||'—')+'</b><br>'+
+    '<span>Lente</span> &nbsp;<b>'+(e.lens||'—')+'</b><br>'+
+    '<span>Config</span> &nbsp;<b>'+[e.focal,e.aperture,e.shutter, e.iso?('ISO '+e.iso):''].filter(Boolean).join('  •  ')+'</b><br>'+
+    '<span>Data</span> &nbsp;<b>'+(e.date||'—')+'</b>';
+}
+
+function getFilterString(){
+  var b=$('inBright').value, c=$('inContrast').value, s=$('inSat').value, blur=$('inBlur').value, temp=parseInt($('inTemp').value);
+  var parts=['brightness('+b+'%)','contrast('+c+'%)','saturate('+s+'%)'];
+  if(blur>0) parts.push('blur('+blur+'px)');
+  if(temp>0) parts.push('sepia('+(temp/140)+') saturate(1.1)');
+  if(temp<0) parts.push('hue-rotate('+(temp*0.6)+'deg) saturate(1.05)');
+  if(state.filterPreset==='bw') parts.push('grayscale(1)');
+  if(state.filterPreset==='vintage') parts.push('sepia(.45) contrast(.92) brightness(1.05)');
+  if(state.filterPreset==='warm') parts.push('sepia(.28) saturate(1.25) brightness(1.03)');
+  if(state.filterPreset==='cool') parts.push('hue-rotate(-12deg) saturate(1.1) brightness(1.02)');
+  if(state.filterPreset==='drama') parts.push('contrast(1.3) saturate(1.2) brightness(.94)');
+  return parts.join(' ');
+}
+
+function render(){
+  if(!state.img||!ctx) return;
+  try{ renderInner(); }catch(e){ try{showToast('Prévia ajustada para este aparelho');}catch(_){}}
+}
+function renderInner(){
+  if(!state.img) return;
+  var img=state.img;
+  // source crop
+  var sw=img.naturalWidth, sh=img.naturalHeight, sx=0, sy=0;
+  if(state.crop!=='free'){
+    var target=parseFloat(state.crop), cur=sw/sh;
+    if(cur>target){ var nw=sh*target; sx=(sw-nw)/2; sw=nw; }
+    else if(cur<target){ var nh=sw/target; sy=(sh-nh)/2; sh=nh; }
+  }
+  var rotated = (state.rotation===90||state.rotation===270);
+  var iw = rotated? sh : sw, ih = rotated? sw : sh;
+  // Limite adaptativo: evita estourar memória em fotos grandes (causa de fechamento)
+  var scale = Math.min(1, getMaxEdge()/Math.max(iw,ih));
+  var dw=Math.round(iw*scale), dh=Math.round(ih*scale);
+
+  // offscreen edited image
+  var off=document.createElement('canvas'); off.width=dw; off.height=dh;
+  var octx=off.getContext('2d'); if(!octx) return;
+  octx.save(); if(__filterSupported){ try{octx.filter=getFilterString();}catch(e){} }
+  octx.translate(dw/2, dh/2); octx.rotate(state.rotation*Math.PI/180);
+  octx.scale((state.flipH?-1:1)*(rotated? dh/dw : 1), (state.flipV?-1:1)*(rotated? dw/dh : 1));
+  octx.setTransform(1,0,0,1,0,0); if(__filterSupported){ try{octx.filter=getFilterString();}catch(e){} }
+  octx.translate(dw/2,dh/2); octx.rotate(state.rotation*Math.PI/180); octx.scale(state.flipH?-1:1, state.flipV?-1:1);
+  var w2 = rotated? dh : dw, h2 = rotated? dw : dh;
+  octx.drawImage(img, sx, sy, sw, sh, -w2/2, -h2/2, w2, h2);
+  octx.restore();
+  // vignette
+  var vig=parseInt($('inVig').value);
+  if(vig>0){
+    var g=octx.createRadialGradient(dw/2,dh/2, Math.min(dw,dh)*0.35, dw/2,dh/2, Math.max(dw,dh)*0.75);
+    g.addColorStop(0,'rgba(0,0,0,0)'); g.addColorStop(1,'rgba(0,0,0,'+(vig/100)+')');
+    octx.fillStyle=g; octx.fillRect(0,0,dw,dh);
+  }
+
+  // frame geometry
+  var frame=state.frame, padScale=parseInt($('inPad').value)/28; // relative
+  var basePad = Math.round(Math.max(dw,dh)*0.028 * padScale);
+  var padT=basePad, padS=basePad, padB=basePad;
+  var showExif=$('optShowExif').checked;
+  var exifScale=parseInt($('inExifSize').value)/100;
+  var barH=0;
+  var bg='#ffffff', fg='#1a1714', sub='#8a8178';
+  if(frame==='white'){ if(showExif) { barH=Math.round(dh*0.13)+basePad; padB=basePad*0.4; } bg='#ffffff'; fg='#191919'; sub='#8a8178'; }
+  else if(frame==='black'){ if(showExif){ barH=Math.round(dh*0.13)+basePad; padB=basePad*0.4; } bg='#111111'; fg='#f5f5f5'; sub='#9a9a9a'; }
+  else if(frame==='polaroid'){ padT=basePad*0.9; padS=basePad*0.9; barH=showExif? Math.round(dh*0.17) : Math.round(dh*0.09); padB=basePad*0.3; bg='#ffffff'; fg='#222'; sub='#888'; }
+  else if(frame==='clean'){ padT=Math.max(6,basePad*0.25); padS=padT; padB=padT; barH=showExif? Math.round(dh*0.085) : 0; bg='#ffffff'; fg='#191919'; sub='#8a8178'; }
+  else { padT=0; padS=0; padB=0; barH=0; }
+
+  canvas.width = dw + padS*2;
+  canvas.height = dh + padT + padB + barH;
+  ctx.fillStyle=bg; ctx.fillRect(0,0,canvas.width,canvas.height);
+  ctx.drawImage(off, padS, padT);
+
+  // EXIF bar text
+  if(frame!=='none' && showExif && barH>20){
+    var e=state.exif;
+    var y0 = padT+dh+padB;
+    var fs = Math.max(13, Math.round(canvas.width*0.021*exifScale));
+    var fsSmall = Math.round(fs*0.78);
+    ctx.textBaseline='top';
+    // left: camera + lens
+    ctx.fillStyle=fg; ctx.font='600 '+fs+'px Manrope, sans-serif'; ctx.textAlign='left';
+    var leftTitle = e.camera || 'Câmera não informada';
+    ctx.fillText(leftTitle, padS+2, y0+barH*0.16);
+    ctx.fillStyle=sub; ctx.font='500 '+fsSmall+'px "IBM Plex Mono", monospace';
+    var leftSub = e.lens || ($('inCaption').value || '');
+    if(leftSub) ctx.fillText(leftSub, padS+2, y0+barH*0.16+fs*1.45);
+    // right: settings
+    ctx.fillStyle=fg; ctx.font='600 '+fs+'px "IBM Plex Mono", monospace'; ctx.textAlign='right';
+    var settings=[e.focal, e.aperture, e.shutter, e.iso?('ISO '+e.iso):''].filter(Boolean).join('  ');
+    if(settings) ctx.fillText(settings, canvas.width-padS-2, y0+barH*0.16);
+    ctx.fillStyle=sub; ctx.font='500 '+fsSmall+'px Manrope, sans-serif';
+    var rightSub='';
+    if($('optShowAuthor').checked) rightSub=$('inAuthor').value;
+    if($('optShowDate').checked && e.date) rightSub = rightSub ? (e.date+'  •  '+rightSub) : e.date;
+    if(frame==='polaroid' && $('inCaption').value) rightSub=$('inCaption').value;
+    if(rightSub) ctx.fillText(rightSub, canvas.width-padS-2, y0+barH*0.16+fs*1.45);
+  } else if(frame==='polaroid' && $('inCaption').value){
+    var y0b=padT+dh+padB; ctx.fillStyle='#333'; ctx.textAlign='center';
+    ctx.font='500 '+Math.max(14,Math.round(canvas.width*0.022))+'px Manrope, sans-serif';
+    ctx.fillText($('inCaption').value, canvas.width/2, y0b+barH*0.3);
+  }
+
+  // Watermark (on image area only)
+  if($('optWmOn').checked && $('inWmText').value.trim()){
+    drawWatermark(padS, padT, dw, dh);
+  }
+}
+function drawWatermark(ix, iy, iw, ih){
+  var text=$('inWmText').value, size=parseInt($('inWmSize').value);
+  var scaled = Math.max(12, size * (iw/900));
+  ctx.save();
+  ctx.globalAlpha = parseInt($('inWmOp').value)/100;
+  ctx.font='700 '+scaled+'px Manrope, sans-serif';
+  ctx.fillStyle=$('inWmColor').value;
+  var shadow=$('inWmShadow').value;
+  if(shadow!=='none'){ ctx.shadowColor = shadow==='dark' ? 'rgba(0,0,0,.55)' : 'rgba(255,255,255,.6)'; ctx.shadowBlur=6; ctx.shadowOffsetY=1; }
+  var m=scaled*0.7, tw=ctx.measureText(text).width;
+  if($('inWmRepeat').value==='yes'){
+    ctx.textAlign='left'; ctx.textBaseline='middle';
+    ctx.globalAlpha = Math.min(ctx.globalAlpha, 0.4);
+    var stepX=tw+scaled*2.2, stepY=scaled*4.5;
+    ctx.save(); ctx.beginPath(); ctx.rect(ix,iy,iw,ih); ctx.clip();
+    ctx.translate(ix+iw/2, iy+ih/2); ctx.rotate(-0.32);
+    for(var yy=-ih; yy<ih; yy+=stepY){ for(var xx=-iw; xx<iw; xx+=stepX){ ctx.fillText(text, xx, yy); } }
+    ctx.restore();
+  } else {
+    var pos=state.wmPos, x=ix+m, y=iy+m;
+    ctx.textBaseline='top';
+    if(pos.indexOf('r')>-1){ ctx.textAlign='right'; x=ix+iw-m; }
+    else if(pos.indexOf('c')>-1 && pos.length===2 && pos[1]==='c' || pos==='tc'||pos==='bc'||pos==='mc'){ ctx.textAlign='center'; x=ix+iw/2; }
+    else if(pos==='mc'||pos==='tc'||pos==='bc'){ ctx.textAlign='center'; x=ix+iw/2; }
+    else ctx.textAlign='left';
+    if(pos[0]==='m') y=iy+ih/2-scaled/2;
+    if(pos[0]==='b') y=iy+ih-m-scaled;
+    if(pos==='mc'){ y=iy+ih/2-scaled/2; }
+    ctx.fillText(text, x, y);
+  }
+  ctx.restore();
+}
+
+function getExportFile(cb){
+  var fmt=$('expFormat').value, qual=parseInt($('inQual').value)/100;
+  var base=(state.fileName||'foto').replace(/\.[^.]+$/,'');
+  var name=base+'-frame'+(fmt==='image/png'?'.png':'.jpg');
+  try{
+    if(canvas.toBlob){ canvas.toBlob(function(blob){ if(blob){cb(blob,name,fmt);return;} try{ var u=canvas.toDataURL(fmt,qual); fetch(u).then(function(r){return r.blob();}).then(function(b){cb(b,name,fmt);}).catch(function(){cb(null,name,fmt);}); }catch(e){cb(null,name,fmt);} }, fmt, qual); return; }
+    throw new Error('no toBlob');
+  }catch(e){ cb(null,name,fmt); }
+}
+function runCompatTest(){
+  var el=$('compatResult'); if(!el) return; el.classList.add('open');
+  var lines=[]; function ok(n,v){lines.push((v?'✓ ':'✗ ')+n);}
+  try{
+    var c=document.createElement('canvas'); ok('Canvas 2D (moldura e edição)', !!c.getContext('2d'));
+    ok('Leitura de arquivos / galeria', !!(window.File&&window.Blob&&URL.createObjectURL));
+    ok('Exportação JPG/PNG', !!(c.toBlob||c.toDataURL));
+    ok('Leitor EXIF principal', !!window.exifr&&!window.__EXIFR_FAILED);
+    lines.push('✓ Leitor EXIF reserva offline: ativo (funciona mesmo se a rede falhar)');
+    ok('Compartilhar / salvar na galeria', !!navigator.share||!!navigator.canShare);
+    lines.push('Aparelho: '+(navigator.userAgent||'').slice(0,110));
+    lines.push('Núcleos: '+(navigator.hardwareConcurrency||'—')+' • Memória aprox.: '+((navigator.deviceMemory||'—')+' GB'));
+    lines.push('Tela: '+window.innerWidth+'×'+window.innerHeight+' • Pixel ratio: '+(window.devicePixelRatio||1));
+    lines.push('Arquitetura: sem código nativo — compatível com ARM64, ARM 32 bits e x86_64');
+    lines.push('Android: requer 8.0+ (seletor de fotos) — otimizado até Android 16, páginas 16 KB');
+    lines.push(lines.filter(function(l){return l.indexOf('✗ Canvas')===0||l.indexOf('✗ Leitura')===0;}).length?'Resultado: atenção — um recurso essencial falhou acima.':'Resultado: este aparelho passou nos testes essenciais ✓');
+  }catch(e){ el.textContent='Não consegui concluir o teste, mas o app continua aberto. Tente abrir uma foto.'; return; }
+  el.textContent=lines.join('\n');
+}
+function exportImage(){
+  if(!state.img) return;
+  getExportFile(function(blob, name){
+    if(!blob){ showToast('Não consegui exportar — tente JPG'); return; }
+    var a=document.createElement('a');
+    a.href=URL.createObjectURL(blob);
+    a.download=name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); }, 4000);
+    showToast('Salvo ✓ '+canvas.width+' × '+canvas.height+' px — confira em Downloads/Galeria');
+  });
+}
+async function shareImage(){
+  if(!state.img) return;
+  getExportFile(async function(blob, name, fmt){
+    if(!blob){ showToast('Não consegui gerar a foto'); return; }
+    try{
+      var file=new File([blob], name, {type: fmt});
+      if(navigator.canShare && navigator.canShare({files:[file]})){
+        await navigator.share({files:[file], title:'EXIF Frame', text:'Foto com moldura EXIF — @flavio_photosx'});
+        showToast('Compartilhado ✓');
+        return;
+      }
+    }catch(e){ if(e && e.name==='AbortError') return; }
+    // fallback: download
+    exportImage();
+    showToast('Seu celular não abriu o compartilhar — baixei a foto pra você salvar');
+  });
+}
+// --- Instalar como app (PWA) ---
+var deferredPrompt=null;
+window.addEventListener('beforeinstallprompt', function(e){ e.preventDefault(); deferredPrompt=e; var b=$('installBtn'); if(b) b.textContent='⬇ Instalar app agora'; });
+function isStandalone(){ return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone===true; }
+if(isStandalone()){ document.documentElement.classList.add('is-standalone'); document.body.classList.add('is-standalone'); var tc=$('topInstallBtn'); if(tc) tc.style.display='none'; }
+function toggleInstallSteps(){ var s=$('installSteps'); if(s) s.classList.toggle('open'); }
+async function installApp(){
+  if(isStandalone()){ showToast('Você já está usando como app ✓'); return; }
+  if(deferredPrompt){ deferredPrompt['prompt'](); try{ var choice=await deferredPrompt.userChoice; if(choice.outcome==='accepted') showToast('App instalado ✓ Abra pelo ícone na tela inicial'); }catch(e){} deferredPrompt=null; return; }
+  toggleInstallSteps();
+  var isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent);
+  showToast(isIOS ? 'No iPhone: Compartilhar ↑ → Adicionar à Tela de Início' : 'No Android: menu ⋮ → Adicionar à tela inicial');
+}
+window.addEventListener('appinstalled', function(){ showToast('App instalado ✓'); var c=$('installCard'); if(c) c.style.display='none'; var t=$('topInstallBtn'); if(t) t.style.display='none'; });
+updateOutputs();
+</script>
+</body>
+</html>

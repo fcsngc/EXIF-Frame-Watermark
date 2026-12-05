@@ -1,0 +1,12 @@
+{
+  "appId": "com.flavio.exifframe",
+  "appName": "EXIF Frame",
+  "webDir": "www",
+  "backgroundColor": "#121110",
+  "android": {
+    "allowMixedContent": false
+  },
+  "server": {
+    "cleartext": false
+  }
+}
