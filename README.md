@@ -4,8 +4,8 @@ App de moldura EXIF e marca d'água para fotos, do @flavio_photosx.
 
 Envie uma foto e o app lê os metadados EXIF automaticamente (câmera, lente,
 abertura, velocidade, ISO, distância focal e data), monta uma moldura em
-21 estilos (Favoritos, Clássico, Bordas, Minimalista, Editorial, Polaroid,
-Cinema e Parâmetros) e aplica marca d'água configurável (texto, tamanho,
+15 estilos (Favoritos, Clássico, Minimalista, Editorial, Frame, Cinema e
+Parâmetros) e aplica marca d'água configurável (texto, tamanho,
 opacidade, cor, 9 posições e modo mosaico). Dentro do app também dá para
 editar a foto: brilho, contraste, saturação, temperatura, vinheta, filtros,
 corte, rotação e espelho. A exportação é em JPG ou PNG, sempre na máxima
@@ -17,17 +17,57 @@ categorias no topo, em feed vertical de um card por linha, cada um com uma
 foto de exemplo já com a moldura. Ao tocar numa moldura, o app abre o
 seletor de foto e vai direto para o editor, com seções Recortar, Estilos,
 Ajustar, Moldura, Logo, Modelo, Parâmetros, Data, Assinatura e Exportar.
-Dá para favoritar molduras, escolher um dos 20 logos reais de marcas
+Dá para favoritar molduras, escolher um dos 21 logos reais de marcas
 (Smartphones e câmeras) para o rodapé, ajustar a fonte do texto EXIF
 (fonte, itálico e sublinhado) e deixar localização e legenda aparecendo no
-rodapé. O Perfil tem foto com recorte, assinatura/marca d'água, EXIF fixo
-padrão e informações do app. O download usa ponte nativa no Android
+rodapé, com os interruptores independentes "Mostrar data" e "Mostrar
+localização" na aba Data. O Perfil tem foto com recorte, assinatura/marca
+d'água e EXIF fixo padrão. O download usa ponte nativa no Android
 (salva na galeria) e o compartilhar abre a folha de compartilhar do
 sistema.
 
-Versão atual: **1.6 (versionCode 7, web v24)** — pacote `com.flavio.exifframe`,
+Versão atual: **1.7 (versionCode 8, web v35)** — pacote `com.flavio.exifframe`,
 `minSdk 26` (Android 8.0), `targetSdk 36` (Android 16), ABIs
 `arm64-v8a`, `armeabi-v7a`, `x86_64` e `x86`, com alinhamento de 16 KB.
+
+## O que mudou desde a v24 (1.6)
+
+- **Molduras (web v25):** saíram Preto Cinema, Estúdio Dark, Filme 35mm,
+  todas as molduras de Bordas, todas as de Polaroid e o Scope Técnico —
+  ficam 15 molduras, sem órfãs e sem abas vazias. Nova aba "Frame", com
+  "Frame" (foto centrada numa borda larga, com legenda abaixo: localização,
+  data e crédito) e "Fina com Assinatura" (borda fina, assinatura no
+  canto inferior direito dentro da foto). Em Parâmetros, "Parâmetros ·
+  Sobre a Foto" (foto em tela cheia, logo da marca no topo, linha em
+  itálico e parâmetros em negrito na base) e "Ficha Técnica" (foto à
+  esquerda e ficha técnica à direita, com TakenAt, Localização, Focal,
+  Abertura, Velocidade, ISO, Foto por e Câmera). Logo real da Zeiss na
+  biblioteca (21 logos). O botão voltar virou um círculo com uma seta
+  dentro, no editor e no Perfil.
+- **Vão e data (web v26/v27):** a prévia da moldura Frame não tem mais o
+  vão — a barra é dimensionada pelas linhas desenhadas, com a legenda
+  colada na foto, e a prévia não tem mais altura fixa nem pisca/pula a
+  cada renderização. O interruptor "Mostrar data" agora vale em todas as
+  molduras, na prévia e na exportação (a v26 auditou todas; a v27
+  corrigiu o "Parâmetros · Sobre a Foto", que tinha ficado de fora).
+- **Legenda e localização (web v28):** a prévia do Editar mostra a foto
+  emoldurada inteira, sem cortar a linha da legenda embaixo. Novo
+  interruptor "Mostrar localização" na aba Data, ao lado do "Mostrar
+  data", ligado por padrão e salvo no aparelho; os dois são
+  independentes — desligar um não esconde o outro, e com os dois
+  desligados a linha some sem deixar vão.
+- **Deslize (web v29–v33):** houve uma tentativa de navegação por deslize
+  na Home (v29–v32), mas ela ficou instável — na v29 travou a Home e
+  deixou os cards em branco; depois a imagem descia a cada deslize, o
+  cabeçalho sumia e o indicador ficava dessincronizado — e foi removida
+  por completo na v33. A Home voltou a ser como antes: título, abas de
+  categoria e feed vertical de cards.
+- **Perfil (web v34):** a seção "Sobre o app" foi removida por completo
+  (teste de compatibilidade, cartão de instalação e informações do app).
+  O Perfil mantém foto, assinatura, EXIF fixo padrão, Dicas, Fonte,
+  Privacidade, Sobre mim e a versão no rodapé.
+- **Versão (web v35):** só o rodapé do Perfil passou de "Versão 1.6"
+  para "Versão 1.7".
 
 ## O que mudou desde a v8 (1.5)
 
