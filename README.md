@@ -4,25 +4,83 @@ App de moldura EXIF e marca d'água para fotos, do @flavio_photosx.
 
 Envie uma foto e o app lê os metadados EXIF automaticamente (câmera, lente,
 abertura, velocidade, ISO, distância focal e data), monta uma moldura em
-10 estilos (incl. Assinatura, Estúdio Dark, Filme 35mm, Borda escura e Linha
-laranja) e aplica marca d'água configurável (texto, tamanho, opacidade, cor,
-9 posições e modo mosaico). Dentro do app também dá para editar a foto:
-brilho, contraste, saturação, temperatura, vinheta, filtros, corte, rotação e
-espelho. A exportação é em JPG ou PNG, em alta resolução, e o EXIF original
-é preservado no JPG exportado mesmo após as edições. Tudo é processado
-localmente, no aparelho.
+21 estilos (Favoritos, Clássico, Bordas, Minimalista, Editorial, Polaroid,
+Cinema e Parâmetros) e aplica marca d'água configurável (texto, tamanho,
+opacidade, cor, 9 posições e modo mosaico). Dentro do app também dá para
+editar a foto: brilho, contraste, saturação, temperatura, vinheta, filtros,
+corte, rotação e espelho. A exportação é em JPG ou PNG, sempre na máxima
+qualidade (JPG 1.0, PNG sem perda), e o EXIF original é preservado no JPG
+exportado mesmo após as edições. Tudo é processado localmente, no aparelho.
 
-A tela inicial é limpa: mostra as molduras de cara, com categorias no topo
-(Todos, Favoritos, Clássico, Bordas, Assinatura). Ao tocar numa moldura, o
-app abre o seletor de foto e vai direto para o editor, com abas Proporção,
-Moldura, Logo, Modelo, Parâmetros, Data, Assinatura, Ajustes e EXIF fixo —
-dá para deixar abertura, velocidade, ISO, focal, lente, câmera e assinatura
-já preenchidos. O download usa ponte nativa no Android (salva na galeria) e
-o compartilhar abre a folha de compartilhar do sistema.
+A tela inicial é limpa, em preto puro: mostra as molduras de cara, com
+categorias no topo, em feed vertical de um card por linha, cada um com uma
+foto de exemplo já com a moldura. Ao tocar numa moldura, o app abre o
+seletor de foto e vai direto para o editor, com seções Recortar, Estilos,
+Ajustar, Moldura, Logo, Modelo, Parâmetros, Data, Assinatura e Exportar.
+Dá para favoritar molduras, escolher um dos 20 logos reais de marcas
+(Smartphones e câmeras) para o rodapé, ajustar a fonte do texto EXIF
+(fonte, itálico e sublinhado) e deixar localização e legenda aparecendo no
+rodapé. O Perfil tem foto com recorte, assinatura/marca d'água, EXIF fixo
+padrão e informações do app. O download usa ponte nativa no Android
+(salva na galeria) e o compartilhar abre a folha de compartilhar do
+sistema.
 
-Versão atual: **1.4 (versionCode 5, web v7)** — pacote `com.flavio.exifframe`,
+Versão atual: **1.6 (versionCode 7, web v24)** — pacote `com.flavio.exifframe`,
 `minSdk 26` (Android 8.0), `targetSdk 36` (Android 16), ABIs
 `arm64-v8a`, `armeabi-v7a`, `x86_64` e `x86`, com alinhamento de 16 KB.
+
+## O que mudou desde a v8 (1.5)
+
+- **Redesign editorial (web v9):** Home em preto puro, categorias como
+  abas de texto, feed vertical de um card por linha, cada um com uma foto
+  de exemplo já com a moldura EXIF.
+- **Novas molduras (web v10/v14):** 21 molduras no total. Saíram as 6 de
+  Smartphone e a Assinatura; entraram Vivo Pílulas (4 pílulas de
+  parâmetros), Huawei Vivo (focal grande em coluna própria) e Vivo Centro
+  (linha "data | parâmetros | localização") — todas sem logo embutido; o
+  logo é opcional, pela biblioteca.
+- **Biblioteca de logos (web v11/v19/v21):** 20 logos reais (SVGs
+  oficiais) numa grade simples de quadrados; o logo é desenhado dentro do
+  rodapé, sempre opaco, com tamanho e posição (Esquerda, Centro ou
+  Direita) no rodapé e versão clara/escura automática pela cor da barra.
+- **Editor dedicado de foto (web v16):** Ajustar com slider grande e
+  ferramentas (Brilho, Contraste, Saturação, Temperatura, Vinheta,
+  Desfoque), Estilos com filtros e prévia real na foto, Recortar com
+  alças, rotação fina, proporções, girar/espelhar e desfazer/refazer.
+- **Favoritos reais (web v19/v20):** botão "+"/"✓" nos cards e no editor;
+  a aba Favoritos mostra só as molduras favoritadas, com botão
+  "Adicionar molduras".
+- **Perfil redesenhado (web v20/v21):** foto de perfil com ferramenta de
+  recorte (arrastar e zoom, 512×512), assinatura/marca d'água, EXIF fixo
+  padrão (só no Perfil), fonte usada, Sobre mim com Instagram e bio,
+  Privacidade e versão 1.6.
+- **Moldura (web v21/v22):** cor da borda/fundo só em Branco, Preto e
+  Desfoque gaussiano (fundo com a própria foto desfocada); fonte do texto
+  EXIF com seletor (Padrão, Mono, Serifada, Sistema), itálico e
+  sublinhado, com a altura da barra escalando junto ao tamanho do texto;
+  molduras perfeitamente centralizadas na prévia e na tela cheia.
+- **Localização e legenda (web v23):** a localização digitada na aba Data
+  aparece no rodapé (Vivo Centro, barra clássica e outras molduras) e a
+  legenda opcional aparece numa linha própria do rodapé, mesmo com a
+  assinatura desligada.
+- **Exportar (web v24):** sem ajuste de qualidade — a exportação é sempre
+  na máxima (JPG 1.0, PNG sem perda); botões Baixar e Compartilhar lado
+  a lado.
+- **EXIF fiel:** a distância focal exibida é o equivalente em 35mm quando
+  presente (ex.: 135mm), com a focal real registrada; a data preserva a
+  hora. O EXIF fixo só entra quando a foto não tem os dados, salvo quando
+  "Priorizar EXIF fixo" está ligado.
+
+## O que mudou desde a v7 (1.4)
+
+- **Aba Modelos removida (web v8):** a navegação inferior agora tem só
+  Início, Editor e Perfil. As 10 molduras vivem direto no Início, com as
+  categorias no topo; trocar de modelo continua pelo botão "Trocar Modelo"
+  no editor.
+- **Pré-visualização corrigida (web v8):** saiu o limite de 34vh, que
+  achatava/esticava a foto. A área da prévia agora tem 54dvh, fundo preto
+  limpo, e a foto mantém a proporção original sem distorção
+  (`object-fit: contain`), com os controles logo abaixo.
 
 ## O que mudou desde a v2 (1.1)
 
@@ -53,10 +111,11 @@ Versão atual: **1.4 (versionCode 5, web v7)** — pacote `com.flavio.exifframe`
   `MainActivity.java`, `ExifBridge.java` — ponte nativa JavaScript para
   salvar na galeria e compartilhar no Android — recursos e `build.gradle`).
 - `scripts/` — scripts usados para preparar o `www/` e o build:
-  `prepare-www.py`, `prepare-www-v3.py` (atual; prepara o `www/` a partir do
+  `prepare-www.py`, `prepare-www-v4.py` (atual; prepara o `www/` a partir do
   HTML exportado e aplica o patch de preservação do EXIF),
-  `prepare-www-v2.py` (versão anterior, mantida) e `resolve-deps.py`
-  (utilitário do build manual da v1, hoje substituído pelo build Gradle).
+  `prepare-www-v3.py` e `prepare-www-v2.py` (versões anteriores, mantidas)
+  e `resolve-deps.py` (utilitário do build manual da v1, hoje substituído
+  pelo build Gradle).
 
 ## Como rodar o app web
 
@@ -83,7 +142,7 @@ na Google Play — ele não instala direto no celular. O APK é o arquivo
 instalável (sideload).
 
 Para regenerar o `www/` a partir de uma nova exportação do app web, use
-`scripts/prepare-www-v3.py` (ele extrai os ícones do HTML exportado,
+`scripts/prepare-www-v4.py` (ele extrai os ícones do HTML exportado,
 reescreve as referências para arquivos locais e aplica o patch que preserva
 o EXIF no JPG exportado). Os scripts esperam o HTML exportado em
 `web/exif-frame-watermark.html`. Depois de atualizar o `www/`, rode
@@ -122,7 +181,7 @@ Este backup contém apenas arquivos de texto UTF-8. Ficaram de fora:
   `*.woff2`, ícones e splash `*.png`) — o backup é só de código-fonte.
   As fontes podem ser baixadas de novo com `scripts/prepare-www.py`
   (Google Fonts); os ícones estão embutidos como data-URI no HTML em
-  `web/` e são extraídos por `scripts/prepare-www-v3.py`. A biblioteca
+  `web/` e são extraídos por `scripts/prepare-www-v4.py`. A biblioteca
   nativa `libexifframe.so` é opcional: o app carrega ela de forma
   defensiva (`NativeLib.safeVersion()`) e funciona sem ela.
 - **`node_modules/`, `build/`, `.gradle/` e intermediários do Gradle** —
