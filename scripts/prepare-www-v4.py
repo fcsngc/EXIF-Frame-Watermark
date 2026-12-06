@@ -47,7 +47,12 @@ print("icon-512.png (re)generated")
 html2 = html
 html2 = re.sub(r'<script[^>]*src="https://cdn\.jsdelivr\.net/npm/exifr[^"]*"[^>]*>\s*</script>',
                '<script src="exifr.js"></script>', html2)
-assert 'cdn.jsdelivr.net' not in html2, "exifr CDN still present"
+assert 'cdn.jsdelivr.net/npm/exifr' not in html2, "exifr CDN still present"
+# v37+: ONNX Runtime (jsDelivr) e o modelo MobileSAM (Hugging Face) sao
+# carregados sob demanda em tempo de execucao (lazy load, dentro de
+# strings JS) para o desfoque seletivo "Auto" — NAO sao recursos estaticos
+# da pagina e devem ser preservados. O check de refs externas abaixo ja
+# so conta cargas reais de recurso (script/link/img src, url(), @import).
 html2 = re.sub(r'<link rel="preconnect" href="https://fonts\.googleapis\.com">\s*', '', html2)
 html2 = re.sub(r'<link[^>]*href="https://fonts\.googleapis\.com/css2[^"]*"[^>]*>',
                '<link rel="stylesheet" href="fonts.css">', html2)

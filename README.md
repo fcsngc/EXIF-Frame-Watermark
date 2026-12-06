@@ -5,7 +5,7 @@ App de moldura EXIF e marca d'água para fotos, do @flavio_photosx
 
 Envie uma foto e o app lê os metadados EXIF automaticamente (câmera, lente,
 abertura, velocidade, ISO, distância focal e data), monta uma moldura em
-15 estilos (Favoritos, Clássico, Minimalista, Editorial, Frame, Cinema e
+14 estilos (Favoritos, Clássico, Minimalista, Editorial, Frame, Cinema e
 Parâmetros) e aplica marca d'água configurável (texto, tamanho,
 opacidade, cor, 9 posições e modo mosaico). Dentro do app também dá para
 editar a foto: brilho, contraste, saturação, temperatura, vinheta, filtros,
@@ -27,9 +27,67 @@ d'água e EXIF fixo padrão. O download usa ponte nativa no Android
 (salva na galeria) e o compartilhar abre a folha de compartilhar do
 sistema.
 
-Versão atual: **1.7 (versionCode 9, web v36)** — pacote `com.flavio.exifframe`,
+Versão atual: **1.8 (versionCode 10, web v45)** — pacote `com.flavio.exifframe`,
 `minSdk 26` (Android 8.0), `targetSdk 36` (Android 16), ABIs
 `arm64-v8a`, `armeabi-v7a`, `x86_64` e `x86`, com alinhamento de 16 KB.
+
+## O que mudou desde a v36 (1.7)
+
+- **Ajustes novos (web v37):** pinça bloqueada no app todo, liberada
+  só no Recortar e no recorte da foto de perfil; confirmação "Deseja
+  sair do LenzFrame?" ao apertar voltar na tela inicial; Recortar com
+  pinça (a foto se move por baixo do retângulo), botão "Centralizar" e
+  grade de terços; Granulado (0–100) no Ajustar; gradiente linear estilo
+  Lightroom no Ajustar (intensidade -100 a +100, ângulo, degradê,
+  arrastar na foto para posicionar); desfoque seletivo em Desfoque —
+  Total, Auto (IA MobileSAM, roda no aparelho; o modelo é baixado no
+  primeiro uso e fica em cache para uso offline), Radial e Pincel, com
+  intensidade, suavidade e inverter; saiu o botão de favoritar de dentro
+  da seção Moldura; botões de cor da borda (Branco, Preto, Desfoque
+  gaussiano) simétricos e uniformes, e o fundo em desfoque gaussiano
+  mais forte e presente.
+- **Layout do editor (web v38):** a prévia da foto no Editar ficou com
+  altura fixa de 44dvh no topo (cerca de metade da tela), com os
+  controles rolando embaixo — a foto nunca mais some ou é espremida
+  enquanto se ajusta.
+- **Granulado e Redefinir (web v39):** o Granulado foi corrigido — antes
+  o slider não mudava nada na foto; agora o grão aparece na prévia e na
+  exportação. Novo botão "↺ Redefinir" na barra do Editar: volta toda a
+  edição ao zero sem apagar a foto nem as preferências (e pode ser
+  desfeito). O Gradiente virou ferramenta própria, com chip ao lado do
+  Granulado.
+- **Mais filtros e Tom/Cor (web v40):** 14 filtros novos (20 no total):
+  Iluminado, Porcelana, Rico (vivo), Suave, Preto e Dourado,
+  Azul-petróleo, Cibernético (Xiaomi), Rosé, Esmeralda, Entardecer,
+  Neon, Filme, Desbotado e Mono Azul. Cada filtro tem ajuste próprio de
+  Tom e Cor — grade arrastável, sliders de -100 a +100, leitura
+  "Tom X · Cor Y" e botão Zerar — valendo na prévia, nas miniaturas e
+  na exportação, salvo nas preferências e coberto pelo desfazer/refazer
+  e pelo Redefinir. Saiu o bloco "Moldura atual" da seção Moldura e o
+  vão preto embaixo dos filtros foi fechado.
+- **Engrenagem e tonalidade suave (web v41):** a miniatura do filtro
+  selecionado mostra uma engrenagem ⚙ — tocando nela (ou no filtro já
+  selecionado) abre o painel de Tom/Cor; o painel só aparece quando
+  chamado e fecha ao trocar de filtro ou categoria. A tonalidade ficou
+  mais suave (giro de matiz de ±90° para ±35°, saturação de 0,65× a
+  1,35×). O vão do Ajustar foi fechado.
+- **Ajustes da foto e vão (web v42):** saiu o cartão "Ajustes da foto"
+  do Ajustar (a grade de ferramentas ocupa o painel) e o vão do Estilos
+  foi fechado de verdade em todas as categorias, inclusive nas com
+  poucos filtros.
+- **Nome fora das molduras e fim da Huawei Vivo (web v43):** o nome
+  "@flavio_photosx" saiu de todos os cartões de exemplo da Home e do
+  masthead da Editorial Capa (só "REVISTA DE FOTOGRAFIA"); o padrão da
+  assinatura e da marca d'água passa a vir vazio para um usuário novo —
+  a assinatura já salva no aparelho não muda. A moldura Huawei Vivo foi
+  removida por completo — ficam 14 molduras, todas alcançáveis e sem
+  aba vazia.
+- **Esteira de filtros (web v44):** as miniaturas dos filtros no Estilos
+  viraram uma esteira reta — uma fileira única horizontal de miniaturas
+  iguais e menores, deslizando para o lado, com a engrenagem ⚙ mantida
+  no filtro selecionado.
+- **Versão (web v45):** só o rodapé do Perfil passou de "Versão 1.7"
+  para "Versão 1.8".
 
 ## O que mudou desde a v35 (1.7)
 

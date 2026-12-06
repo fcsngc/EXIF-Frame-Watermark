@@ -2,10 +2,10 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0c0b0a">
-<meta name="description" content="Moldura com EXIF, marca d'água e edição de foto — app para o celular de @flavio_photosx">
+<meta name="description" content="Moldura com EXIF, marca d'água e edição de foto para o seu celular">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -389,6 +389,11 @@ body{background:#000!important;padding-bottom:20px}
 .pe-history button:disabled{color:#4a4a4a;cursor:default}
 .pe-moldura{margin-left:auto;background:transparent;border:0;color:#FF7A00;font-weight:700;font-size:13.5px;cursor:pointer;padding:8px 6px;min-height:40px;white-space:nowrap}
 .pe-done{background:#FF7A00;color:#fff;border:0;border-radius:999px;min-height:40px;padding:0 18px;font-weight:800;font-size:13.5px;cursor:pointer;flex-shrink:0}
+/* V39: Redefinir na barra superior do Editar, fácil de achar, ao lado do
+   desfazer/refazer — volta a edição ao zero sem tocar na foto nem nas
+   preferências salvas. */
+.pe-reset{margin-left:auto;background:#1A1A1A;color:#fff;border:1px solid #2c2c2c;border-radius:999px;min-height:40px;padding:0 14px;font-weight:700;font-size:13px;cursor:pointer;flex-shrink:0;font-family:inherit;white-space:nowrap}
+@media (max-width:380px){.pe-reset{padding:0 10px;font-size:12px}.pe-done{padding:0 13px}.pe-history button{width:34px;height:34px;min-height:34px;font-size:17px}}
 .pe-stage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:6px 14px;position:relative;overflow:hidden}
 .pe-imgbox{position:relative;display:inline-block;max-width:100%;max-height:100%;line-height:0}
 .pe-imgbox canvas{max-width:94vw;max-height:calc(100dvh - 320px);width:auto;height:auto;display:block}
@@ -422,10 +427,13 @@ body{background:#000!important;padding-bottom:20px}
 .pe-style-cats::-webkit-scrollbar{display:none}
 .pe-style-cat{background:none;border:0;color:#8a8a8a;font-size:14.5px;font-weight:600;cursor:pointer;padding:4px 0;min-height:34px;white-space:nowrap}
 .pe-style-cat.active{color:#fff}
-.pe-styles{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;padding:2px 0 6px}
-.pe-styles::-webkit-scrollbar{display:none}
-.pe-style{flex:0 0 auto;background:none;border:0;cursor:pointer;padding:0;display:flex;flex-direction:column;align-items:center;gap:6px;color:#bdbdbd;font-size:11.5px;font-weight:600;width:76px}
-.pe-style canvas{width:76px;height:60px;object-fit:cover;border-radius:12px;border:2px solid transparent;display:block;background:#161616}
+/* V40: grade de filtros que preenche a seção (sem vão preto embaixo):
+   as miniaturas viram uma grade responsiva de 3+ colunas, maiores que
+   a fileira horizontal antiga, e a seção ocupa toda a altura do painel
+   com o painel Tom/Cor ancorado no fim. */
+.pe-styles{display:grid;grid-template-columns:repeat(auto-fill,minmax(86px,1fr));gap:14px 10px;padding:4px 0 10px}
+.pe-style{background:none;border:0;cursor:pointer;padding:0;display:flex;flex-direction:column;align-items:center;gap:6px;color:#bdbdbd;font-size:11.5px;font-weight:600;width:auto;text-align:center;font-family:inherit}
+.pe-style canvas{width:100%;height:auto;aspect-ratio:19/15;object-fit:cover;border-radius:12px;border:2px solid transparent;display:block;background:#161616}
 .pe-style.active{color:#fff}
 .pe-style.active canvas{border-color:#FF7A00}
 .pe-rotrow{display:flex;align-items:center;gap:12px}
@@ -497,8 +505,9 @@ body{background:#000!important;padding-bottom:20px}
 .pc-controls label output{font-family:"IBM Plex Mono",monospace;font-size:12px;color:#a8a8a8;font-weight:500}
 .pc-hint{text-align:center;color:#8a8a8a;font-size:12.5px;margin:8px 0 0;line-height:1.5}
 /* ===== V21 COR DA MOLDURA: Branco / Preto / Desfoque gaussiano ===== */
-.framebg-row{display:flex;gap:8px;flex-wrap:wrap}
-.framebg-opt{flex:1;min-width:100px;display:flex;align-items:center;gap:9px;background:rgba(255,255,255,.06);border:2px solid rgba(255,255,255,.18);color:#fff;border-radius:14px;padding:10px 12px;font-size:13.5px;font-weight:700;cursor:pointer;min-height:52px;font-family:inherit;text-align:left}
+.framebg-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.framebg-opt{min-width:0;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;background:rgba(255,255,255,.06);border:2px solid rgba(255,255,255,.18);color:#fff;border-radius:14px;padding:10px 6px;font-size:13px;font-weight:700;cursor:pointer;min-height:76px;font-family:inherit;text-align:center;line-height:1.25}
+.framebg-opt span{display:block;max-width:100%;overflow-wrap:break-word;white-space:normal}
 .framebg-opt i{width:26px;height:26px;border-radius:50%;flex-shrink:0;border:1px solid rgba(255,255,255,.35);display:block}
 .framebg-opt i.fb-white{background:#ffffff}
 .framebg-opt i.fb-black{background:#111111}
@@ -557,6 +566,153 @@ html,body{overflow-x:clip;max-width:100%}
    prévia, sem cortar nada embaixo. */
 .pe.form-mode .pe-imgbox{flex:0 0 auto}
 .pe.form-mode .pe-imgbox canvas{max-width:100%;object-fit:contain}
+/* ===== V37: pinça só onde serve, Recortar com arrastar/pinça, Granulado,
+   Gradiente linear, Desfoque seletivo e confirmação ao sair ===== */
+/* Sem zoom de pinça na interface: os gestos de dois dedos só têm efeito
+   dentro do Recortar e do recorte da foto de perfil (touch-action:none
+   nesses palcos, com tratamento próprio); no resto, manipulation. */
+.pe-imgbox{touch-action:none}
+.pe-fx{position:absolute;inset:0;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;pointer-events:none;z-index:2}
+.pe-grid3{position:absolute;inset:0;pointer-events:none;z-index:1;opacity:0;transition:opacity .25s;
+  background:
+   linear-gradient(to right, transparent calc(33.33% - .5px), rgba(255,255,255,.5) 33.33%, transparent calc(33.33% + .5px)),
+   linear-gradient(to right, transparent calc(66.66% - .5px), rgba(255,255,255,.5) 66.66%, transparent calc(66.66% + .5px)),
+   linear-gradient(to bottom, transparent calc(33.33% - .5px), rgba(255,255,255,.5) 33.33%, transparent calc(33.33% + .5px)),
+   linear-gradient(to bottom, transparent calc(66.66% - .5px), rgba(255,255,255,.5) 66.66%, transparent calc(66.66% + .5px))}
+.pe-grid3.on{opacity:1}
+.fx-panel{background:#101010;border:1px solid #262626;border-radius:14px;padding:12px 12px 4px;margin-top:10px}
+.fx-panel [hidden]{display:none!important}
+.fx-panel-title{font-size:13.5px;font-weight:800;color:#fff;margin-bottom:10px}
+.fx-panel-title span{font-weight:600;color:#8a8a8a;font-size:12px}
+.fx-panel label.field span{color:#e8e8e8}
+.fx-modes{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.fx-mode{flex:1 1 auto;border:2px solid #2c2c2c;background:#161616;color:#cfcfcf;border-radius:11px;padding:8px 9px;font-size:12.5px;font-weight:700;cursor:pointer;min-height:42px;font-family:inherit;white-space:nowrap}
+.fx-mode.active{border-color:#FF7A00;color:#fff;background:rgba(255,122,0,.13)}
+.fx-mode:disabled{opacity:.5;cursor:default}
+.fx-status{font-size:12px;color:#8a8a8a;line-height:1.55;margin:2px 0 10px}
+.exit-modal{position:fixed;inset:0;z-index:190;background:rgba(0,0,0,.72);display:none;align-items:center;justify-content:center;padding:22px}
+.exit-modal.open{display:flex}
+.exit-card{background:#161513;border:1px solid #33302a;border-radius:20px;padding:22px 20px 18px;max-width:400px;width:100%;box-shadow:0 24px 60px rgba(0,0,0,.55)}
+.exit-card b{font-size:18px;letter-spacing:-.01em;display:block}
+.exit-card p{margin:8px 0 0;color:#a89d90;font-size:13.5px;line-height:1.55}
+.exit-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:18px}
+.exit-actions .btn{min-height:48px;font-size:14.5px}
+.exit-actions .exit-go{background:#FF7A00;border-color:#FF7A00;color:#fff}
+/* ===== V38 PRÉVIA DO EDITAR SEMPRE VISÍVEL (layout tipo Lightroom) ===== */
+/* Correção da v37: com os cartões novos de Ajustar (Desfoque seletivo +
+   Gradiente linear), o painel de controles — que era flex-shrink:0 e
+   sem rolagem própria — crescia sem limite e espremia o palco da prévia
+   (flex:1, min-height:0) até virar uma faixinha de poucos pixels.
+   Agora o layout é fixo, como no Lightroom: a foto ocupa a parte de
+   cima da tela (44dvh de palco; somando a barra superior, cerca de
+   metade da tela), inteira e sem corte, e o painel de controles ocupa
+   o restante, rolando por dentro quando é alto — sem nunca espremer
+   nem cobrir a prévia. Vale para TODAS as seções do Editar (Ajustar,
+   Recortar, Estilos e as de formulário), porque palco e controles são
+   os mesmos elementos em todas elas. A barra de categorias continua
+   fixa no rodapé. A prévia principal fora do Editar não muda. */
+.pe-top{flex-shrink:0}
+.pe-stage{flex:0 0 auto;height:44dvh;max-height:44dvh;padding:6px 14px}
+/* A caixa da foto nunca encolhe (lição da v28: nada de legenda/rodapé
+   cortado) e o canvas cabe inteiro no palco: altura limitada ao palco
+   e largura à tela, sempre contain, em qualquer seção. */
+.pe .pe-imgbox,.pe.form-mode .pe-imgbox{flex:0 0 auto}
+.pe .pe-imgbox canvas,.pe.form-mode .pe-imgbox canvas{max-height:calc(44dvh - 16px);max-width:min(94vw,100%);object-fit:contain}
+/* Painel inferior: pega só o espaço que sobra e rola por dentro. */
+.pe .pe-controls,.pe.form-mode .pe-controls{flex:1 1 auto;min-height:0;max-height:none;display:block;overflow-y:auto;overflow-x:clip;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding-bottom:12px}
+/* Nas seções de formulário, quem rola é o painel inteiro (acima), não
+   mais a aba isolada: sem rolagem aninhada e sem teto de 47dvh. */
+.pe .pe-formpane,.pe.form-mode .pe-formpane{flex:none;max-height:none;overflow-y:visible;overflow-x:hidden}
+.pe-bottombar{flex-shrink:0}
+/* ===== V40 ESTILOS: seção cheia + TOM/COR POR FILTRO ===== */
+/* A seção Estilos ocupa toda a altura do painel de controles: grade de
+   filtros em cima e o painel Tom/Cor ancorado no fim (margin-top:auto),
+   então não sobra vão preto vazio embaixo dos filtros em nenhuma
+   categoria — nas categorias com poucos filtros, quem fecha o espaço
+   é o painel Tom/Cor. */
+#peSecStyles:not([hidden]){display:flex;flex-direction:column;min-height:100%}
+.pe-tone{margin-top:auto;background:#0E151A;border:1px solid #22303A;border-radius:16px;padding:12px 12px 6px}
+.pe-tone-head{display:flex;align-items:center;gap:10px}
+.pe-tone-name{font-size:15px;font-weight:800;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pe-tone-vals{margin-left:auto;font-size:12.5px;color:#9FB4C0;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pe-tone-vals b{color:#fff;font-weight:700}
+.pe-tone-reset{background:#1D2A33;border:1px solid #2E4350;color:#DBE7EE;border-radius:999px;padding:6px 12px;font-size:12px;font-weight:700;cursor:pointer;min-height:32px;font-family:inherit;flex-shrink:0}
+.pe-tone-pad{position:relative;height:148px;border-radius:12px;background-color:#15222B;background-image:radial-gradient(circle,#47616F 1.3px,transparent 1.45px);background-size:15px 15px;background-position:center;touch-action:none;overflow:hidden;margin:10px 0 6px;cursor:pointer}
+.pe-tone-pad::before{content:'';position:absolute;left:50%;top:0;bottom:0;width:1px;background:rgba(255,255,255,.30)}
+.pe-tone-pad::after{content:'';position:absolute;top:50%;left:0;right:0;height:1px;background:rgba(255,255,255,.30)}
+.pe-tone-dot{position:absolute;width:22px;height:22px;border:2.5px solid #fff;border-radius:50%;background:rgba(255,255,255,.16);transform:translate(-50%,-50%);box-shadow:0 1px 6px rgba(0,0,0,.55);pointer-events:none;z-index:2}
+.pe-tone .field span{color:#E8EEF1}
+.pe-tone .fx-status{margin-bottom:4px}
+/* ===== V41: engrenagem no filtro selecionado + Tom/Cor sob demanda,
+   Ajustar sem vão preto e tonalidade mais suave ===== */
+/* A miniatura selecionada ganha a engrenagem no canto (como na
+   referência da Xiaomi): tocar nela — ou tocar de novo no filtro já
+   selecionado — abre o painel Tom/Cor. O painel NÃO fica mais ancorado
+   no fim de Estilos: começa escondido e só aparece sob demanda. */
+.pe-style{position:relative}
+.pe-style-gear{position:absolute;top:6px;right:6px;width:31px;height:31px;border-radius:50%;background:rgba(8,10,12,.8);border:1.5px solid rgba(255,255,255,.7);color:#fff;display:grid;place-items:center;font-size:16px;line-height:1;z-index:2;box-shadow:0 2px 8px rgba(0,0,0,.5);cursor:pointer}
+.pe-tone{margin-top:14px}
+.pe-tone[hidden]{display:none!important}
+.pe-tone-close{background:#1D2A33;border:1px solid #2E4350;color:#DBE7EE;border-radius:50%;width:32px;height:32px;min-height:32px;padding:0;font-size:14px;font-weight:700;cursor:pointer;flex-shrink:0;font-family:inherit;display:grid;place-items:center}
+/* ===== V42: sem o cartão "Ajustes da foto" e sem vão preto em
+   nenhuma categoria do Estilos nem no Ajustar ===== */
+/* Estilos: a grade ocupa toda a altura que sobra no painel e as
+   fileiras esticam (grid-auto-rows:1fr): as miniaturas CRESCEM até
+   preencher a área em qualquer categoria — inclusive nas com poucos
+   filtros (Momento/Mais, só 3), onde a v40/v41 deixava o vão preto
+   embaixo das miniaturas. O canvas preenche a célula da miniatura
+   (object-fit:cover da regra base recorta a foto filtrada) e o
+   rótulo fica embaixo. Nas categorias com até 4 filtros, no celular
+   a grade usa 2 colunas pra miniatura ficar larga em vez de uma
+   faixa alta e estreita; com 3 itens, o último ocupa as 2 colunas.
+   Com o painel Tom/Cor aberto, a grade encolhe (flex) e o painel
+   rola normalmente. */
+.pe-styles{flex:1 1 auto;min-height:0;align-content:stretch;grid-auto-rows:minmax(0,1fr)}
+.pe-style{height:100%;min-height:0}
+.pe-style canvas{flex:1 1 0%;min-height:0;aspect-ratio:auto}
+@media (max-width:640px){
+.pe-styles[data-count="1"],.pe-styles[data-count="2"],.pe-styles[data-count="3"],.pe-styles[data-count="4"]{grid-template-columns:repeat(2,1fr)}
+.pe-styles[data-count="3"] .pe-style:last-child{grid-column:span 2}
+}
+/* Ajustar: o cartão "Ajustes da foto" foi removido a pedido do
+   usuário (HTML, CSS e JS fora, sem nada no lugar) e quem fecha o
+   espaço é a grade de ferramentas: a seção ocupa toda a altura do
+   painel (min-height:100%) e a grade 4×2 cresce (flex:1 + fileiras
+   1fr) até o fim do painel — os botões das 8 ferramentas ficam
+   mais altos e preenchem a área, sem sobrar preto embaixo. Com os
+   painéis de Desfoque/Gradiente abertos, a grade volta à altura
+   natural (mín. 76px por fileira) e o painel rola, sem espremer a
+   prévia de 44dvh da v38. */
+#peSecAdjust:not([hidden]){display:flex;flex-direction:column;min-height:100%}
+.pe-tools{display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(2,1fr);gap:8px;overflow:visible;padding:10px 0 4px;flex:1 1 auto;min-height:0;align-content:stretch}
+.pe-tool{width:auto;min-height:76px;justify-content:center}
+/* ===== V44: ESTEIRA RETA DE FILTROS no Estilos ===== */
+/* Desfaz a grade grande da v42: os filtros voltam a ser UMA fileira
+   horizontal única ("esteira reta", como Xiaomi/Lightroom) — todas as
+   miniaturas com exatamente o mesmo tamanho, bem menores que as da
+   grade, e a pessoa só desliza para o lado para ver os filtros da
+   categoria. A fileira rola SÓ na horizontal (overflow-y:hidden,
+   nunca para baixo) e as abas de categoria continuam filtrando quem
+   aparece nela (peBuildStyles não muda). Sem grade, sem 2 colunas nas
+   categorias com poucos filtros e sem miniatura maior que a outra:
+   as regras de grade da v40/v42 (display:grid, grid-auto-rows:1fr,
+   canvas flexível, [data-count]) ficam sem efeito porque a fileira
+   é flex e cada item tem largura/altura fixas abaixo.
+   Posição no painel: a seção continua ocupando a altura do painel
+   (min-height:100% da v40), as abas ficam no topo e a esteira é
+   centralizada no espaço que sobra (margin-top/bottom:auto) — o
+   espaço livre se divide acima e abaixo da fileira em vez de virar
+   um vão preto grande só embaixo dela. Com o painel Tom/Cor aberto
+   (engrenagem ⚙), ele aparece logo abaixo da esteira e o painel de
+   controles rola como antes, sem espremer a prévia de 44dvh. */
+.pe-styles{display:flex;flex-direction:row;flex-wrap:nowrap;align-items:flex-start;gap:10px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity;padding:6px 2px 10px;margin-top:auto;margin-bottom:auto;flex:0 0 auto;width:100%;max-width:100%;grid-template-columns:none;grid-auto-rows:auto;align-content:flex-start;min-height:0}
+.pe-styles::-webkit-scrollbar{display:none}
+.pe-style{flex:0 0 84px;width:84px;height:auto;min-height:0;scroll-snap-align:start}
+.pe-style canvas{width:84px;height:66px;flex:none;aspect-ratio:84/66;object-fit:cover}
+.pe-styles[data-count="3"] .pe-style:last-child{grid-column:auto}
+.pe-style>span:not(.pe-style-gear){display:block;width:84px;max-width:84px;line-height:1.3;overflow-wrap:break-word}
+.pe-style-gear{top:4px;right:4px;width:26px;height:26px;font-size:14px}
+#peSecStyles:has(.pe-tone:not([hidden])) .pe-styles{margin-top:4px;margin-bottom:0}
 </style>
 </head>
 <body>
@@ -566,12 +722,11 @@ html,body{overflow-x:clip;max-width:100%}
   <h1>Lenz<em>Frame</em></h1>
   <p>Moldura • Edição • Marca d'água</p>
   <div class="splash-bar"><i></i></div>
-  <small>@FLAVIO_PHOTOS X • STUDIO</small>
 </div>
 
 <div class="crash-bar" id="crashBar" role="alert"></div>
 <header class="topbar">
-  <div class="brand"><div class="brand-mark">f/</div><div><b>LenzFrame</b><span>@flavio_photosx</span></div></div>
+  <div class="brand"><div class="brand-mark">f/</div><div><b>LenzFrame</b></div></div>
 </header>
 
 <div class="layout">
@@ -606,7 +761,6 @@ html,body{overflow-x:clip;max-width:100%}
       <button class="tpl-card" data-frame="paramoverlay" data-cat="params"><span class="tpl-prev" style="display:block"><canvas class="tpl-sample" width="720" height="560" data-sample="paramoverlay"></canvas></span><b>Parâmetros · Sobre a Foto</b></button>
       <button class="tpl-card" data-frame="techsheet" data-cat="params"><span class="tpl-prev" style="display:block"><canvas class="tpl-sample" width="720" height="560" data-sample="techsheet"></canvas></span><b>Ficha Técnica</b></button>
       <button class="tpl-card" data-frame="vivopills" data-cat="favoritos minimal"><span class="tpl-prev" style="display:block"><canvas class="tpl-sample" width="720" height="610" data-sample="vivopills"></canvas></span><b>Vivo Pílulas</b></button>
-      <button class="tpl-card" data-frame="huaweivivo" data-cat="favoritos editorial"><span class="tpl-prev" style="display:block"><canvas class="tpl-sample" width="720" height="590" data-sample="huaweivivo"></canvas></span><b>Huawei Vivo</b></button>
       <button class="tpl-card" data-frame="vivocenter" data-cat="favoritos minimal"><span class="tpl-prev" style="display:block"><canvas class="tpl-sample" width="720" height="610" data-sample="vivocenter"></canvas></span><b>Vivo Centro</b></button>
       </div>
     <div class="fav-empty" id="favEmpty"><b>Nenhuma moldura favoritada ainda.</b><br>Toque no <b>+</b> de uma moldura para favoritar — ela fica salva aqui pra você achar rápido.</div>
@@ -660,8 +814,8 @@ html,body{overflow-x:clip;max-width:100%}
     <div class="pf-group">
       <button class="pf-row" type="button" onclick="togglePf(this,'pfSig')">Assinatura / Marca d'água<span class="pf-arrow">›</span></button>
       <div class="pf-body" id="pfSig">
-        <label class="field"><span>Assinatura do rodapé</span><input type="text" id="setAuthor" value="@flavio_photosx"></label>
-        <label class="field" style="margin-bottom:2px"><span>Texto da marca d'água</span><input type="text" id="setWmText" value="© @flavio_photosx"></label>
+        <label class="field"><span>Assinatura do rodapé</span><input type="text" id="setAuthor" value="" placeholder="Seu nome ou @"></label>
+        <label class="field" style="margin-bottom:2px"><span>Texto da marca d'água</span><input type="text" id="setWmText" value="" placeholder="Ex: © Seu nome"></label>
       </div>
     </div>
 
@@ -717,11 +871,11 @@ html,body{overflow-x:clip;max-width:100%}
       </div>
     </div>
 
-    <div class="pf-version">Versão 1.7</div>
+    <div class="pf-version">Versão 1.8</div>
   </section>
 </div>
 
-<footer>Processamento 100% local no celular — sua foto não sai do aparelho.<br><span style="font-family:'IBM Plex Mono',monospace;font-size:11px">EXIF FRAME • v2.0 STUDIO • @flavio_photosx</span></footer>
+<footer>Processamento 100% local no celular — sua foto não sai do aparelho.<br><span style="font-family:'IBM Plex Mono',monospace;font-size:11px">EXIF FRAME • v2.0 STUDIO</span></footer>
 
 <nav class="bottomnav" aria-label="Navegação principal">
   <button class="nav-btn active" data-view="home" onclick="showView('home')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/></svg>Início</button>
@@ -733,14 +887,17 @@ html,body{overflow-x:clip;max-width:100%}
   <div class="pe-top">
     <button class="pe-x" type="button" onclick="closePhotoEditor()" aria-label="Fechar o editor de foto">✕</button>
     <div class="pe-history">
-      <button type="button" id="peUndoBtn" onclick="peUndo()" aria-label="Desfazer">↩</button>
-      <button type="button" id="peRedoBtn" onclick="peRedo()" aria-label="Refazer">↪</button>
+      <button type="button" id="peUndoBtn" onclick="peUndo()" aria-label="Desfazer edição">↩</button>
+      <button type="button" id="peRedoBtn" onclick="peRedo()" aria-label="Refazer edição">↪</button>
     </div>
+    <button class="pe-reset" type="button" onclick="peResetEdits()">↺ Redefinir</button>
     <button class="pe-done" type="button" onclick="closePhotoEditor()">Concluir</button>
   </div>
   <div class="pe-stage">
     <div class="pe-imgbox">
       <canvas id="peCanvas"></canvas>
+      <div class="pe-grid3" id="peGrid3" aria-hidden="true"></div>
+      <canvas class="pe-fx" id="peFxCanvas" aria-hidden="true"></canvas>
       <div class="pe-handles" id="peHandles"><i class="tl"></i><i class="tr"></i><i class="bl"></i><i class="br"></i><i class="tm"></i><i class="bm"></i><i class="ml"></i><i class="mr"></i><span class="pe-res" id="peRes"></span></div>
     </div>
   </div>
@@ -749,16 +906,62 @@ html,body{overflow-x:clip;max-width:100%}
       <div class="pe-valrow"><span class="pe-val" id="peAdjVal">0</span></div>
       <input type="range" class="pe-slider" id="peSlider" min="40" max="180" step="1" value="100" aria-label="Valor do ajuste selecionado">
       <div class="pe-tools" id="peTools"></div>
+      <div class="fx-panel" id="peBlurPanel" hidden>
+        <div class="fx-panel-title">Desfoque seletivo <span>— fundo desfocado, assunto nítido</span></div>
+        <div class="fx-modes" role="group" aria-label="Modo do desfoque">
+          <button type="button" class="fx-mode active" data-blurmode="full">Total</button>
+          <button type="button" class="fx-mode" data-blurmode="auto" id="blurModeAuto">Auto · IA</button>
+          <button type="button" class="fx-mode" data-blurmode="radial">Radial</button>
+          <button type="button" class="fx-mode" data-blurmode="brush">Pincel</button>
+        </div>
+        <div id="selBlurCtrls" hidden>
+          <label class="field"><span>Intensidade do desfoque <output id="oSelBlur">12</output></span><input type="range" id="inSelBlur" min="0" max="30" step="1" value="12"></label>
+          <label class="field"><span>Suavidade da transição <output id="oSelFeather">50</output></span><input type="range" id="inSelFeather" min="0" max="100" step="1" value="50"></label>
+          <label class="field" id="radialSizeRow" hidden><span>Tamanho do círculo <output id="oRadR">32%</output></span><input type="range" id="inRadR" min="10" max="85" step="1" value="32"></label>
+          <div id="brushCtrls" hidden>
+            <label class="field"><span>Tamanho do pincel <output id="oBrush">12%</output></span><input type="range" id="inBrush" min="3" max="35" step="1" value="12"></label>
+            <div class="fx-modes" role="group" aria-label="Pincel">
+              <button type="button" class="fx-mode active" id="brushKeepBtn">Manter nítido</button>
+              <button type="button" class="fx-mode" id="brushEraseBtn">Desfocar</button>
+              <button type="button" class="fx-mode" id="brushClearBtn">Limpar</button>
+            </div>
+          </div>
+          <div class="fx-modes" style="margin-top:8px">
+            <button type="button" class="fx-mode" id="selInvertBtn" aria-pressed="false">⇄ Inverter</button>
+            <button type="button" class="fx-mode" id="samAutoBtn">✦ Detectar assunto (Auto)</button>
+          </div>
+          <p class="fx-status" id="samStatus">No modo Auto, o modelo MobileSAM roda no aparelho e cria a máscara sozinho. Ele é baixado no primeiro uso e fica guardado pra funcionar offline. A foto nunca sai do aparelho.</p>
+        </div>
+      </div>
+      <div class="fx-panel" id="peGradPanel" hidden>
+        <div class="fx-panel-title">Gradiente linear <span>— filtro graduado, só na foto</span></div>
+        <label class="field"><span>Intensidade <output id="oGradI">0</output></span><input type="range" id="inGradI" min="-100" max="100" step="1" value="0"></label>
+        <label class="field"><span>Ângulo <output id="oGradA">180°</output></span><input type="range" id="inGradA" min="0" max="360" step="1" value="180"></label>
+        <label class="field"><span>Degradê (suavidade) <output id="oGradF">50</output></span><input type="range" id="inGradF" min="0" max="100" step="1" value="50"></label>
+        <p class="fx-status">Intensidade negativa escurece e positiva clareia. Com a intensidade diferente de zero, arraste na foto pra posicionar onde a transição começa.</p>
+      </div>
     </div>
     <div class="pe-sec" id="peSecStyles" hidden>
       <div class="pe-style-cats" id="peStyleCats">
-        <button class="pe-style-cat active" type="button">Básico</button>
-        <button class="pe-style-cat" type="button">Retrato</button>
-        <button class="pe-style-cat" type="button">Paisagem</button>
-        <button class="pe-style-cat" type="button">Momento</button>
-        <button class="pe-style-cat" type="button">Mais</button>
+        <button class="pe-style-cat active" type="button" data-cat="basico">Básico</button>
+        <button class="pe-style-cat" type="button" data-cat="retrato">Retrato</button>
+        <button class="pe-style-cat" type="button" data-cat="paisagem">Paisagem</button>
+        <button class="pe-style-cat" type="button" data-cat="momento">Momento</button>
+        <button class="pe-style-cat" type="button" data-cat="mais">Mais</button>
       </div>
       <div class="pe-styles" id="peStyles"></div>
+      <div class="pe-tone" id="peTonePanel" hidden>
+        <div class="pe-tone-head">
+          <span class="pe-tone-name" id="peToneName">Original</span>
+          <span class="pe-tone-vals">Tom <b id="peToneValT">0</b> · Cor <b id="peToneValC">0</b></span>
+          <button type="button" class="pe-tone-reset" id="peToneReset">Zerar</button>
+          <button type="button" class="pe-tone-close" id="peToneClose" aria-label="Fechar configuração de tonalidade">✕</button>
+        </div>
+        <div class="pe-tone-pad" id="peTonePad" role="slider" aria-label="Grade de tom e cor do filtro" aria-valuemin="-100" aria-valuemax="100"><i class="pe-tone-dot" id="peToneDot"></i></div>
+        <label class="field"><span>Tom <output id="oTcTone">0</output></span><input type="range" id="inTcTone" min="-100" max="100" step="1" value="0"></label>
+        <label class="field"><span>Cor <output id="oTcColor">0</output></span><input type="range" id="inTcColor" min="-100" max="100" step="1" value="0"></label>
+        <p class="fx-status">Arraste na grade ou use os controles: Tom gira as cores do filtro e Cor mexe na força delas, sempre de forma suave. Em 0, o filtro fica exatamente como é — e cada filtro guarda o seu próprio ajuste.</p>
+      </div>
     </div>
     <div class="pe-sec" id="peSecCrop" hidden>
       <div class="pe-rotrow">
@@ -772,14 +975,12 @@ html,body{overflow-x:clip;max-width:100%}
         <button class="pe-crop" type="button" onclick="peFlip('h')">⇋ Espelhar H</button>
         <button class="pe-crop" type="button" onclick="peFlip('v')">⇅ Espelhar V</button>
       </div>
-      <p style="font-size:12px;color:#8a8a8a;line-height:1.5;margin:10px 0 0">O corte é central e vale pra prévia e pra exportação. O EXIF lido da foto continua o mesmo.</p>
+      <div style="display:flex;gap:8px;padding-top:8px">
+        <button class="pe-crop" type="button" style="flex:1;flex-direction:row" onclick="centerCrop()">◎ Centralizar</button>
+      </div>
+      <p style="font-size:12px;color:#8a8a8a;line-height:1.5;margin:10px 0 0">O retângulo de corte é fixo: arraste a foto com um dedo pra posicionar e use a pinça pra aproximar ou afastar. A grade dos terços aparece enquanto você ajusta. O corte vale pra prévia e pra exportação, e o EXIF lido da foto continua o mesmo.</p>
     </div>
     <div class="tabpane pe-formpane" hidden id="pane-frame">
-            <div class="section-title">Moldura atual</div>
-            <p style="font-size:15px;margin:0 0 4px"><b id="curFrameName">Branco Minimal</b></p>
-            <p style="font-size:12.5px;color:var(--muted);line-height:1.55;margin:0">A moldura é escolhida no Início ou pelo botão <b style="color:var(--text)">Trocar Modelo</b>. Aqui ficam só os ajustes dela: espessura, tamanho da fonte e cor.</p>
-            <button class="fav-toggle-btn" type="button" id="favToggleBtn" onclick="toggleFavorite(state.frame)">+ Adicionar aos Favoritos</button>
-
             <div class="section-title">Conteúdo da moldura</div>
             <div class="switchrow"><div><b>Mostrar dados EXIF</b><small>Câmera e configurações na barra inferior</small></div><label class="toggle"><input type="checkbox" id="optShowExif" checked><i></i></label></div>
 
@@ -800,9 +1001,9 @@ html,body{overflow-x:clip;max-width:100%}
             <div class="section-title">Cor da borda / fundo da moldura</div>
             <p style="font-size:12.5px;color:var(--muted);line-height:1.55;margin:0 0 10px">Cor escolhida — vale pra borda e pro fundo da moldura, na prévia e na foto salva.</p>
             <div class="framebg-row" role="group" aria-label="Cor da moldura">
-              <button type="button" class="framebg-opt" data-framebg="white"><i class="fb-white"></i>Branco</button>
-              <button type="button" class="framebg-opt" data-framebg="black"><i class="fb-black"></i>Preto</button>
-              <button type="button" class="framebg-opt" data-framebg="blur"><i class="fb-blur"></i>Desfoque gaussiano</button>
+              <button type="button" class="framebg-opt" data-framebg="white"><i class="fb-white"></i><span>Branco</span></button>
+              <button type="button" class="framebg-opt" data-framebg="black"><i class="fb-black"></i><span>Preto</span></button>
+              <button type="button" class="framebg-opt" data-framebg="blur"><i class="fb-blur"></i><span>Desfoque gaussiano</span></button>
             </div>
             <p style="font-size:12.5px;color:var(--muted);line-height:1.55;margin:10px 0 0">No desfoque gaussiano, o fundo da moldura é a sua própria foto desfocada. Toque de novo na cor ativa pra voltar à cor original da moldura.</p>
           </div>
@@ -853,11 +1054,11 @@ html,body{overflow-x:clip;max-width:100%}
     <div class="tabpane pe-formpane" hidden id="pane-signature">
             <div class="section-title">Assinatura na moldura</div>
             <div class="switchrow"><div><b>Mostrar assinatura</b><small>Seu @ no canto direito da moldura, ao lado da data</small></div><label class="toggle"><input type="checkbox" id="optShowAuthor" checked><i></i></label></div>
-            <label class="field" style="margin-top:14px"><span>Texto da assinatura</span><input type="text" id="inAuthor" value="@flavio_photosx"></label>
+            <label class="field" style="margin-top:14px"><span>Texto da assinatura</span><input type="text" id="inAuthor" value="" placeholder="Seu nome ou @"></label>
             <label class="field"><span>Legenda opcional (aparece na moldura)</span><input type="text" id="inCaption" placeholder="Ex: Rio de Janeiro — pôr do sol"></label>
             <div class="section-title">Marca d'água sobre a foto</div>
             <div class="switchrow"><div><b>Ativar marca d'água</b><small>Assinatura sobre a foto (separada da moldura)</small></div><label class="toggle"><input type="checkbox" id="optWmOn" checked><i></i></label></div>
-            <label class="field" style="margin-top:14px"><span>Texto da marca d'água</span><input type="text" id="inWmText" value="© @flavio_photosx"></label>
+            <label class="field" style="margin-top:14px"><span>Texto da marca d'água</span><input type="text" id="inWmText" value="" placeholder="Ex: © Seu nome"></label>
             <div class="row2">
               <label class="field"><span>Tamanho <output id="oWmSize">42</output></span><input type="range" id="inWmSize" min="14" max="110" value="42"></label>
               <label class="field"><span>Opacidade <output id="oWmOp">72%</output></span><input type="range" id="inWmOp" min="8" max="100" value="72"></label>
@@ -891,7 +1092,8 @@ html,body{overflow-x:clip;max-width:100%}
             <input type="range" id="inTemp" min="-50" max="50" value="0">
             <input type="range" id="inVig" min="0" max="80" value="0">
             <input type="range" id="inBlur" min="0" max="4" step="0.5" value="0">
-            <output id="oBright">100</output><output id="oContrast">100</output><output id="oSat">100</output><output id="oTemp">0</output><output id="oVig">0</output><output id="oBlur">0</output>
+            <input type="range" id="inGrain" min="0" max="100" step="1" value="0">
+            <output id="oBright">100</output><output id="oContrast">100</output><output id="oSat">100</output><output id="oTemp">0</output><output id="oVig">0</output><output id="oBlur">0</output><output id="oGrain">0</output>
           </div>
   </div>
   <div class="pe-bottombar">
@@ -921,6 +1123,16 @@ html,body{overflow-x:clip;max-width:100%}
   </div>
 </div>
 <div class="fs-modal" id="fsModal" role="dialog" aria-modal="true" aria-label="Foto em tela cheia"><button class="fs-close" onclick="closeFullscreen()" aria-label="Fechar tela cheia">✕</button><img id="fsImg" alt="Foto com moldura EXIF em tela cheia"></div>
+<div class="exit-modal" id="exitModal" role="dialog" aria-modal="true" aria-label="Sair do LenzFrame">
+  <div class="exit-card">
+    <b>Deseja sair do LenzFrame?</b>
+    <p>A foto carregada e os ajustes que ainda não foram salvos ficam como estão quando você voltar.</p>
+    <div class="exit-actions">
+      <button type="button" class="btn" onclick="cancelExit()">Cancelar</button>
+      <button type="button" class="btn exit-go" onclick="confirmExit()">Sair</button>
+    </div>
+  </div>
+</div>
 <div class="toast" id="toast"></div>
 
 <div class="save-sheet" id="saveSheet" role="dialog" aria-modal="true" aria-label="Foto pronta para salvar ou compartilhar" onclick="if(event.target===this)closeSaveSheet()">
@@ -941,14 +1153,18 @@ html,body{overflow-x:clip;max-width:100%}
 var state = {
   img: null, fileName: '', fileSize: 0, origW:0, origH:0,
   frame: 'white', crop: 'free', rotation: 0, fineRot: 0, flipH:false, flipV:false,
-  filterPreset: 'none', wmPos: 'br',
+  filterPreset: 'none', filterTC: {}, wmPos: 'br',
   logoBrand: null, logoVer: 'dark', logoSize: 46, logoOp: 100, logoPos: 'left', frameBg: null,
   exifFont: 'atual', exifItalic: false, exifUnderline: false,
-  favorites: ['white','minwhite','editorial','letterbox','paramfoot','vivopills','huaweivivo','vivocenter'],
+  cropOffX: 0, cropOffY: 0, cropZoom: 1,
+  gradI: 0, gradA: 180, gradF: 50, gradP: 0.5,
+  blurMode: 'full', selBlur: 12, selFeather: 50, selInvert: false,
+  radX: 0.5, radY: 0.45, radR: 0.32, brushSize: 12,
+  favorites: ['white','minwhite','editorial','letterbox','paramfoot','vivopills','vivocenter'],
   exif: { camera:'', lens:'', aperture:'', shutter:'', iso:'', focal:'', focalReal:'', focal35:'', date:'', location:'' }
 };
 var recentFiles = []; // {file, url, name} — só nesta sessão
-var STYLE_FRAMES={minwhite:1,minline:1,editorial:1,cover:1,letterbox:1,vivopills:1,huaweivivo:1,vivocenter:1};
+var STYLE_FRAMES={minwhite:1,minline:1,editorial:1,cover:1,letterbox:1,vivopills:1,vivocenter:1};
 var canvas = document.getElementById('canvas');
 var ctx = null;
 try{ ctx = canvas.getContext('2d'); }catch(e){ ctx = null; }
@@ -1046,7 +1262,8 @@ function rotateImg(deg){ state.rotation=(state.rotation+deg+360)%360; render(); 
 function toggleFlip(dir){ if(dir==='h') state.flipH=!state.flipH; else state.flipV=!state.flipV; render(); }
 function resetEdits(){
   ['inBright','inContrast','inSat'].forEach(function(id){ $(id).value=100; });
-  $('inTemp').value=0; $('inVig').value=0; $('inBlur').value=0;
+  $('inTemp').value=0; $('inVig').value=0; $('inBlur').value=0; if($('inGrain')) $('inGrain').value=0;
+  if(window.__resetFxState) __resetFxState();
   state.rotation=0; state.fineRot=0; state.flipH=false; state.flipV=false; state.filterPreset='none'; state.crop='free';
   document.querySelectorAll('#filterBtns .filter-btn').forEach(function(x){x.classList.toggle('active',x.dataset.filter==='none')});
   document.querySelectorAll('#cropPills .pill').forEach(function(x){x.classList.toggle('active',x.dataset.crop==='free')});
@@ -1056,10 +1273,11 @@ function updateOutputs(){
   $('oBright').textContent=$('inBright').value; $('oContrast').textContent=$('inContrast').value;
   $('oSat').textContent=$('inSat').value; $('oTemp').textContent=$('inTemp').value;
   $('oVig').textContent=$('inVig').value; $('oBlur').textContent=$('inBlur').value;
+  var _og=$('oGrain'); if(_og && $('inGrain')) _og.textContent=$('inGrain').value;
   $('oPad').textContent=$('inPad').value; $('oExifSize').textContent=$('inExifSize').value+'%';
   $('oWmSize').textContent=$('inWmSize').value; $('oWmOp').textContent=$('inWmOp').value+'%';
 }
-['inBright','inContrast','inSat','inTemp','inVig','inBlur','inPad','inExifSize','inWmSize','inWmOp','inAuthor','inCaption','inWmText'].forEach(function(id){
+['inBright','inContrast','inSat','inTemp','inVig','inBlur','inGrain','inPad','inExifSize','inWmSize','inWmOp','inAuthor','inCaption','inWmText'].forEach(function(id){
   var el=$(id); if(el) el.addEventListener('input', function(){ updateOutputs(); if(id==='inAuthor'){var sa=$('setAuthor'); if(sa&&document.activeElement!==sa) sa.value=$('inAuthor').value;} if(id==='inWmText'){var sw=$('setWmText'); if(sw&&document.activeElement!==sw) sw.value=$('inWmText').value;} scheduleRender(); });
 });
 ['optShowExif','optShowDate','optShowLoc','optShowAuthor','optWmOn','inWmColor','inWmShadow','inWmRepeat'].forEach(function(id){
@@ -1229,17 +1447,42 @@ function renderExifBox(found){
     '<span>Data</span> &nbsp;<b>'+escHtml(e.date||'—')+'</b>';
 }
 
+/* V40: efeito CSS de cada filtro de Estilos — fonte única usada pela
+   prévia, pela exportação (getFilterString) e pelas miniaturas
+   (peFilterString). Os 6 primeiros são os filtros que já existiam, com
+   os valores idênticos aos de antes; os demais são os novos (vivo:
+   Iluminado, Rico, Porcelana; Xiaomi: Suave, Preto e Dourado,
+   Azul-petróleo, Cibernético; e outros no mesmo estilo). */
+var FILTER_FX={
+  bw:'grayscale(1)',
+  vintage:'sepia(.45) contrast(.92) brightness(1.05)',
+  warm:'sepia(.28) saturate(1.25) brightness(1.03)',
+  cool:'hue-rotate(-12deg) saturate(1.1) brightness(1.02)',
+  drama:'contrast(1.3) saturate(1.2) brightness(.94)',
+  iluminado:'brightness(1.13) contrast(.93) saturate(1.14) sepia(.14)',
+  porcelana:'brightness(1.1) contrast(.88) saturate(.8) sepia(.07)',
+  suave:'brightness(1.06) contrast(.9) saturate(.94)',
+  rose:'sepia(.2) saturate(1.18) hue-rotate(-10deg) brightness(1.05) contrast(.97)',
+  rico:'saturate(1.48) contrast(1.13) brightness(1.02)',
+  petroleo:'hue-rotate(-16deg) saturate(1.28) contrast(1.09) brightness(.99)',
+  cibernetico:'saturate(1.55) contrast(1.2) hue-rotate(14deg) brightness(1.01)',
+  esmeralda:'saturate(1.32) contrast(1.06) hue-rotate(9deg) brightness(1.03)',
+  pretoouro:'grayscale(.5) sepia(.55) contrast(1.16) brightness(1.03) saturate(1.25)',
+  entardecer:'sepia(.38) saturate(1.32) hue-rotate(-12deg) contrast(1.06)',
+  neon:'saturate(1.62) contrast(1.24) brightness(.95) hue-rotate(-8deg)',
+  filme:'sepia(.24) contrast(.94) saturate(.86) brightness(1.04)',
+  desbotado:'saturate(.6) contrast(.89) brightness(1.09)',
+  monoazul:'grayscale(1) sepia(.45) hue-rotate(182deg) saturate(1.7) contrast(1.04) brightness(1.01)'
+};
 function getFilterString(){
   var b=$('inBright').value, c=$('inContrast').value, s=$('inSat').value, blur=$('inBlur').value, temp=parseInt($('inTemp').value);
   var parts=['brightness('+b+'%)','contrast('+c+'%)','saturate('+s+'%)'];
   if(blur>0) parts.push('blur('+blur+'px)');
   if(temp>0) parts.push('sepia('+(temp/140)+') saturate(1.1)');
   if(temp<0) parts.push('hue-rotate('+(temp*0.6)+'deg) saturate(1.05)');
-  if(state.filterPreset==='bw') parts.push('grayscale(1)');
-  if(state.filterPreset==='vintage') parts.push('sepia(.45) contrast(.92) brightness(1.05)');
-  if(state.filterPreset==='warm') parts.push('sepia(.28) saturate(1.25) brightness(1.03)');
-  if(state.filterPreset==='cool') parts.push('hue-rotate(-12deg) saturate(1.1) brightness(1.02)');
-  if(state.filterPreset==='drama') parts.push('contrast(1.3) saturate(1.2) brightness(.94)');
+  var fx=FILTER_FX[state.filterPreset]; if(fx) parts.push(fx);
+  /* V40: Tom/Cor do filtro selecionado (0 = filtro como é). */
+  var tcs=peFilterTCString(state.filterPreset); if(tcs) parts.push(tcs);
   return parts.join(' ');
 }
 
@@ -1253,7 +1496,7 @@ function drawBlurBg(c, src, W, H){
   var drew=false;
   if(__filterSupported){
     try{
-      c.filter='blur('+Math.max(14, Math.round(W*0.035))+'px) saturate(1.12)';
+      c.filter='blur('+Math.max(18, Math.round(W*0.05))+'px) saturate(1.32) brightness(1.06)';
       c.drawImage(src, x, y, w, h);
       drew=true;
     }catch(e){ drew=false; }
@@ -1264,7 +1507,7 @@ function drawBlurBg(c, src, W, H){
     // o resultado é o mesmo borrão suave do desfoque gaussiano.
     try{
       var t=document.createElement('canvas');
-      var tw=Math.max(8, Math.round(w/22)), th=Math.max(8, Math.round(h/22));
+      var tw=Math.max(8, Math.round(w/30)), th=Math.max(8, Math.round(h/30));
       t.width=tw; t.height=th;
       var tc=t.getContext('2d');
       if(tc){ tc.drawImage(src,0,0,tw,th); c.imageSmoothingEnabled=true; c.imageSmoothingQuality='high'; c.drawImage(t, x, y, w, h); drew=true; }
@@ -1272,7 +1515,10 @@ function drawBlurBg(c, src, W, H){
   }
   if(!drew){ c.fillStyle='#141414'; c.fillRect(0,0,W,H); }
   c.restore();
-  c.fillStyle='rgba(0,0,0,0.25)'; c.fillRect(0,0,W,H);
+  /* Véu bem mais leve que antes (v37): o fundo desfocado fica presente e
+     opaco, com as cores da foto visíveis; o próprio desfoque forte mantém
+     os textos do rodapé legíveis por cima. */
+  c.fillStyle='rgba(0,0,0,0.13)'; c.fillRect(0,0,W,H);
 }
 function render(){
   if(!state.img||!ctx) return;
@@ -1282,7 +1528,8 @@ function renderInner(){
   if(!state.img) return;
   var img=state.img;
   var sw=img.naturalWidth, sh=img.naturalHeight, sx=0, sy=0;
-  if(state.crop!=='free'){
+  if(window.__cropRect){ var __cr1=__cropRect(sw,sh); sx=__cr1.x; sy=__cr1.y; sw=__cr1.w; sh=__cr1.h; }
+  else if(state.crop!=='free'){
     var target=parseFloat(state.crop), cur=sw/sh;
     if(cur>target){ var nw=sh*target; sx=(sw-nw)/2; sw=nw; }
     else if(cur<target){ var nh=sw/target; sy=(sh-nh)/2; sh=nh; }
@@ -1310,6 +1557,9 @@ function renderInner(){
     g.addColorStop(0,'rgba(0,0,0,0)'); g.addColorStop(1,'rgba(0,0,0,'+(vig/100)+')');
     octx.fillStyle=g; octx.fillRect(0,0,dw,dh);
   }
+  /* V37: gradiente linear, desfoque seletivo e granulado — só sobre a
+     foto (este canvas "off" é a foto, antes da moldura ser composta). */
+  if(window.__applyPhotoFx) __applyPhotoFx(off, dw, dh);
 
   var frame=state.frame, padScale=parseInt($('inPad').value)/28;
   var basePad = Math.round(Math.max(dw,dh)*0.028 * padScale);
@@ -1322,7 +1572,6 @@ function renderInner(){
   var bg='#ffffff', fg='#1a1714', sub='#8a8178';
   if(frame==='white'){ if(showExif) { barH=Math.round(dh*0.13)+basePad; padB=basePad*0.4; } bg='#ffffff'; fg='#191919'; sub='#8a8178'; }
   else if(frame==='vivopills'){ padT=Math.round(basePad*0.7); padS=Math.round(basePad*0.9); if(showExif){ barH=Math.round(dh*0.21)+basePad; padB=Math.round(basePad*0.35); } else { barH=Math.round(dh*0.07); padB=Math.round(basePad*0.35); } bg='#ffffff'; fg='#141414'; sub='#8a8178'; }
-  else if(frame==='huaweivivo'){ padT=Math.round(basePad*0.7); padS=Math.round(basePad*0.9); if(showExif){ barH=Math.round(dh*0.125)+basePad; padB=Math.round(basePad*0.35); } else { barH=Math.round(dh*0.06); padB=Math.round(basePad*0.35); } bg='#ffffff'; fg='#141414'; sub='#8a8178'; }
   else if(frame==='vivocenter'){ padT=Math.round(basePad*0.7); padS=Math.round(basePad*0.9); if(showExif){ barH=Math.round(dh*0.20)+basePad; padB=Math.round(basePad*0.35); } else { barH=Math.round(dh*0.07); padB=Math.round(basePad*0.35); } bg='#ffffff'; fg='#141414'; sub='#8a8178'; }
   else if(frame==='minwhite'){ padT=Math.round(basePad*1.15); padS=padT; if(showExif){ barH=Math.round(dh*0.115)+basePad; padB=Math.round(basePad*0.4); } bg='#ffffff'; fg='#1c1a17'; sub='#9a917f'; }
   else if(frame==='minline'){ padT=Math.max(8,Math.round(basePad*0.55)); padS=padT; padB=padT; if(showExif) barH=Math.round(dh*0.08)+Math.round(basePad*0.5); bg='#ffffff'; fg='#1c1a17'; sub='#9a917f'; }
@@ -1711,30 +1960,6 @@ function drawStyleBar(c, frame, o){
       c.fillStyle=o.sub; c.font=xf('500 '+Math.round(fsS*0.88)+'px Manrope, sans-serif');
       ft(c, pills[pi].u, px0+pillW/2, pillY+pillH+Math.round(fs*0.28));
     }
-  }
-  else if(frame==='huaweivivo'){
-    // Sem logo embutido: 3 zonas rebalanceadas — modelo+parâmetros à esquerda,
-    // focal grande no centro-direita (coluna própria, sem sobrepor nada) e
-    // assinatura+data à direita.
-    var paramsHW=[e.aperture, e.shutter?(/s$/.test(e.shutter)?e.shutter:e.shutter+'s'):'', e.iso?('ISO'+e.iso):''].filter(Boolean).join('  ');
-    var loHW=barLogo(y0+barH*0.45, Math.round(barH*0.55)); var lxHW=pad+(loHW?loHW+logoGap:0);
-    var hwCenter = logoInfo.w && logoInfo.pos==='center';
-    c.textAlign='left'; c.fillStyle=o.fg;
-    var camSize2=Math.round(fs*1.18); c.font=xf('700 '+camSize2+'px Manrope, sans-serif');
-    while(camSize2>11 && c.measureText(cam).width>Math.max(70,(W-pad*2)*0.36-(loHW?loHW+logoGap:0))){ camSize2-=1; c.font=xf('700 '+camSize2+'px Manrope, sans-serif'); }
-    ft(c, cam, lxHW, y0+barH*0.16);
-    if(paramsHW){ c.fillStyle=o.sub; c.font=xf('500 '+fsS+'px "IBM Plex Mono", monospace'); ft(c, paramsHW, lxHW, y0+barH*0.16+camSize2*1.5); }
-    if(e.focal){
-      c.fillStyle=o.fg; c.textAlign='center';
-      var focSize=Math.round(fs*2.0); c.font=xf('500 '+focSize+'px Manrope, sans-serif');
-      while(focSize>12 && c.measureText(e.focal).width>(W-pad*2)*0.24){ focSize-=1; c.font=xf('500 '+focSize+'px Manrope, sans-serif'); }
-      // Com o logo no centro, a focal grande vai pra direita dele.
-      ft(c, e.focal, hwCenter? W*0.74 : W*0.60, y0+barH*0.5-focSize*0.55);
-    }
-    c.textAlign='right'; c.fillStyle=o.fg; c.font=xf('600 '+fsS+'px Manrope, sans-serif');
-    if(o.showAuthor) ft(c, o.author, rightX(), y0+barH*0.18);
-    if(o.showDate&&e.date){ c.fillStyle=o.sub; c.font=xf('500 '+Math.round(fsS*0.94)+'px Manrope, sans-serif'); ft(c, e.date, rightX(), y0+barH*0.18+fsS*1.7); }
-    if(o.location){ c.fillStyle=o.sub; c.font=xf('500 '+Math.round(fsS*0.94)+'px Manrope, sans-serif'); c.textAlign='right'; var locOffHW=(o.showAuthor?1.7:0)+((o.showDate&&e.date)?1.65:0); ft(c, o.location, rightX(), y0+barH*0.18+fsS*locOffHW); }
   }
   else if(frame==='vivocenter'){
     // Sem logo embutido: modelo em texto centralizado no topo do rodapé,
@@ -2195,13 +2420,13 @@ async function nativeSaveOrShare(blob, name, fmt, mode){
       if(mode==='share' && cap.Share){
         var uri=written && written.uri ? written.uri : null;
         if(!uri && cap.Filesystem.getUri){ var gu=await cap.Filesystem.getUri({ path: name, directory: dir }); uri=gu && gu.uri; }
-        if(uri){ await cap.Share.share({ title:'LenzFrame', text:'Foto com moldura EXIF — @flavio_photosx', files:[uri] }); return true; }
+        if(uri){ await cap.Share.share({ title:'LenzFrame', text:'Foto com moldura EXIF', files:[uri] }); return true; }
       }
       return mode==='download';
     }catch(e){ /* cai pras estratégias web */ }
   }
   if(cap && cap.Share && mode==='share' && b64){
-    try{ await cap.Share.share({ title:'LenzFrame', text:'Foto com moldura EXIF — @flavio_photosx', url:'data:'+fmt+';base64,'+b64 }); return true; }catch(e){}
+    try{ await cap.Share.share({ title:'LenzFrame', text:'Foto com moldura EXIF', url:'data:'+fmt+';base64,'+b64 }); return true; }catch(e){}
   }
   return false;
 }
@@ -2210,7 +2435,7 @@ async function webShareFile(blob, name, fmt){
     if(!navigator.share || !navigator.canShare) return false;
     var file=new File([blob], name, {type: fmt});
     if(!navigator.canShare({files:[file]})) return false;
-    await navigator.share({files:[file], title:'LenzFrame', text:'Foto com moldura EXIF — @flavio_photosx'});
+    await navigator.share({files:[file], title:'LenzFrame', text:'Foto com moldura EXIF'});
     return true;
   }catch(e){
     if(e && e.name==='AbortError') return true; // usuário fechou a folha de compartilhar
@@ -2370,12 +2595,75 @@ var PE_TOOLS=[
   {id:'inSat', name:'Saturação', def:100, icon:'<path d="M12 3c3.2 4.1 6 7.3 6 10.2A6 6 0 0 1 6 13.2C6 10.3 8.8 7.1 12 3z"/><path d="M9.5 13.5a2.6 2.6 0 0 0 2 2.7"/>'},
   {id:'inTemp', name:'Temperatura', def:0, icon:'<path d="M10 4a2 2 0 0 1 4 0v9.3a4.5 4.5 0 1 1-4 0z"/><circle cx="12" cy="17.5" r="1.4" fill="currentColor" stroke="none"/>'},
   {id:'inVig', name:'Vinheta', def:0, icon:'<rect x="3.5" y="5" width="17" height="14" rx="3"/><rect x="7.5" y="8.5" width="9" height="7" rx="2" stroke-dasharray="2.5 2.5"/>'},
-  {id:'inBlur', name:'Desfoque', def:0, icon:'<circle cx="8" cy="9" r="1.3" fill="currentColor" stroke="none"/><circle cx="15" cy="8" r="1.3" fill="currentColor" stroke="none" opacity=".65"/><circle cx="12" cy="14" r="1.3" fill="currentColor" stroke="none" opacity=".8"/><circle cx="18" cy="14.5" r="1.3" fill="currentColor" stroke="none" opacity=".4"/><circle cx="6" cy="16" r="1.3" fill="currentColor" stroke="none" opacity=".5"/>'}
+  {id:'inBlur', name:'Desfoque', def:0, icon:'<circle cx="8" cy="9" r="1.3" fill="currentColor" stroke="none"/><circle cx="15" cy="8" r="1.3" fill="currentColor" stroke="none" opacity=".65"/><circle cx="12" cy="14" r="1.3" fill="currentColor" stroke="none" opacity=".8"/><circle cx="18" cy="14.5" r="1.3" fill="currentColor" stroke="none" opacity=".4"/><circle cx="6" cy="16" r="1.3" fill="currentColor" stroke="none" opacity=".5"/>'},
+  {id:'inGrain', name:'Granulado', def:0, icon:'<circle cx="5" cy="5" r="1.1" fill="currentColor" stroke="none"/><circle cx="12" cy="4" r="1.1" fill="currentColor" stroke="none" opacity=".6"/><circle cx="19" cy="5" r="1.1" fill="currentColor" stroke="none" opacity=".85"/><circle cx="8" cy="10" r="1.1" fill="currentColor" stroke="none" opacity=".5"/><circle cx="16" cy="11" r="1.1" fill="currentColor" stroke="none"/><circle cx="5" cy="16" r="1.1" fill="currentColor" stroke="none" opacity=".75"/><circle cx="12" cy="15" r="1.1" fill="currentColor" stroke="none" opacity=".45"/><circle cx="19" cy="17" r="1.1" fill="currentColor" stroke="none" opacity=".65"/><circle cx="8" cy="20" r="1.1" fill="currentColor" stroke="none" opacity=".9"/><circle cx="16" cy="20" r="1.1" fill="currentColor" stroke="none" opacity=".55"/>'},
+  /* V39: o Gradiente vira ferramenta própria, ao lado do Granulado. O id
+     é o slider de intensidade (inGradI): o slider grande do Ajustar passa
+     a controlar a intensidade, e o painel peGradPanel — com intensidade,
+     ângulo e degradê — aparece só com esta ferramenta selecionada, no
+     mesmo lugar do painel do Desfoque seletivo. */
+  {id:'inGradI', name:'Gradiente', def:0, icon:'<path d="M4 4v16h16z" fill="currentColor" stroke="none" opacity=".85"/><path d="M4 4v16h16" />'}
 ];
+/* V40: filtros por categoria (as abas Básico/Retrato/Paisagem/Momento/
+   Mais filtram a grade). O efeito de cada um mora em FILTER_FX. */
 var PE_FILTERS=[
-  {id:'none', name:'Original'}, {id:'bw', name:'Preto & Branco'}, {id:'vintage', name:'Vintage'},
-  {id:'warm', name:'Quente'}, {id:'cool', name:'Frio'}, {id:'drama', name:'Dramático'}
+  {id:'none', name:'Original', cat:'basico'}, {id:'bw', name:'Preto & Branco', cat:'basico'}, {id:'vintage', name:'Vintage', cat:'basico'},
+  {id:'warm', name:'Quente', cat:'basico'}, {id:'cool', name:'Frio', cat:'basico'}, {id:'drama', name:'Dramático', cat:'basico'},
+  {id:'iluminado', name:'Iluminado', cat:'retrato'}, {id:'porcelana', name:'Porcelana', cat:'retrato'},
+  {id:'suave', name:'Suave', cat:'retrato'}, {id:'rose', name:'Rosé', cat:'retrato'},
+  {id:'rico', name:'Rico', cat:'paisagem'}, {id:'petroleo', name:'Azul-petróleo', cat:'paisagem'},
+  {id:'cibernetico', name:'Cibernético', cat:'paisagem'}, {id:'esmeralda', name:'Esmeralda', cat:'paisagem'},
+  {id:'pretoouro', name:'Preto e Dourado', cat:'momento'}, {id:'entardecer', name:'Entardecer', cat:'momento'}, {id:'neon', name:'Neon', cat:'momento'},
+  {id:'filme', name:'Filme', cat:'mais'}, {id:'desbotado', name:'Desbotado', cat:'mais'}, {id:'monoazul', name:'Mono Azul', cat:'mais'}
 ];
+var peStyleCat='basico';
+/* V40: Tom/Cor por filtro — state.filterTC[id]={t,c} (-100..100).
+   Tom gira as cores (hue-rotate) e Cor mexe na força delas (saturate);
+   em 0 os dois, o filtro fica exatamente como é.
+   V41: efeito bem mais suave por unidade — antes o Tom girava até
+   ±90° e a Cor dobrava/zerava a saturação (exagerado); agora o giro
+   máximo é ±35° e a saturação varia só entre 0.65× e 1.35×, então
+   mesmo nos extremos o resultado é sutil. */
+function peFilterTC(id){
+  var m=state.filterTC||(state.filterTC={});
+  var v=m[id]; if(!v) return {t:0,c:0};
+  return { t:Math.max(-100,Math.min(100,Math.round(v.t||0))), c:Math.max(-100,Math.min(100,Math.round(v.c||0))) };
+}
+function peSetFilterTC(id, t, c){
+  var m=state.filterTC||(state.filterTC={});
+  t=Math.max(-100,Math.min(100,Math.round(t))); c=Math.max(-100,Math.min(100,Math.round(c)));
+  if(t===0 && c===0){ if(m[id]) delete m[id]; } else m[id]={t:t,c:c};
+}
+function peFilterTCString(id){
+  var tc=peFilterTC(id), p=[];
+  if(tc.t) p.push('hue-rotate('+(Math.round(tc.t*0.35*10)/10)+'deg)');
+  if(tc.c) p.push('saturate('+(Math.round((1+tc.c*0.0035)*1000)/1000)+')');
+  return p.join(' ');
+}
+function peSyncTonePanel(){
+  var nameEl=$('peToneName'); if(!nameEl) return;
+  var f=null; PE_FILTERS.forEach(function(x){ if(x.id===state.filterPreset) f=x; });
+  nameEl.textContent=f?f.name:'Original';
+  var tc=peFilterTC(state.filterPreset);
+  var vt=$('peToneValT'), vc=$('peToneValC'); if(vt) vt.textContent=tc.t; if(vc) vc.textContent=tc.c;
+  var st=$('inTcTone'), sc=$('inTcColor'); if(st) st.value=tc.t; if(sc) sc.value=tc.c;
+  var ot=$('oTcTone'), oc=$('oTcColor'); if(ot) ot.textContent=tc.t; if(oc) oc.textContent=tc.c;
+  var dot=$('peToneDot'); if(dot){ dot.style.left=((tc.c+100)/2)+'%'; dot.style.top=((100-tc.t)/2)+'%'; }
+  var pad=$('peTonePad'); if(pad) pad.setAttribute('aria-valuetext','Tom '+tc.t+', Cor '+tc.c);
+}
+/* V41: o painel Tom/Cor abre sob demanda — pela engrenagem (⚙) da
+   miniatura selecionada ou tocando de novo no filtro já selecionado —
+   e fecha no ✕, ao trocar de filtro ou de categoria. */
+var peToneOpen=false;
+function peOpenTonePanel(){
+  var p=$('peTonePanel'); if(!p) return;
+  peToneOpen=true; p.hidden=false; peSyncTonePanel();
+  setTimeout(function(){ try{ p.scrollIntoView({block:'nearest',behavior:'smooth'}); }catch(e){} }, 30);
+}
+function peCloseTonePanel(){
+  var p=$('peTonePanel'); if(!p) return;
+  peToneOpen=false; p.hidden=true;
+}
 var PE_CROPS=[
   {v:'free', name:'Personalizado', icon:'<rect x="4" y="4" width="16" height="16" rx="1.5" stroke-dasharray="3.5 3"/>'},
   {v:'orig', name:'Original', icon:'<rect x="3" y="6" width="18" height="12" rx="1.5"/>'},
@@ -2389,15 +2677,25 @@ var PE_CROPS=[
 ];
 var peTool='inBright', peUndoStack=[], peRedoStack=[], peBaseSnap=null;
 function peSnapshot(){
-  return { bright:$('inBright').value, contrast:$('inContrast').value, sat:$('inSat').value, temp:$('inTemp').value, vig:$('inVig').value, blur:$('inBlur').value,
-    filterPreset:state.filterPreset, crop:state.crop, rotation:state.rotation, fineRot:state.fineRot||0, flipH:state.flipH, flipV:state.flipV };
+  return { bright:$('inBright').value, contrast:$('inContrast').value, sat:$('inSat').value, temp:$('inTemp').value, vig:$('inVig').value, blur:$('inBlur').value, grain:($('inGrain')?$('inGrain').value:0),
+    cropOffX:state.cropOffX||0, cropOffY:state.cropOffY||0, cropZoom:state.cropZoom||1,
+    gradI:state.gradI||0, gradA:state.gradA, gradF:state.gradF, gradP:state.gradP,
+    blurMode:state.blurMode, selBlur:state.selBlur, selFeather:state.selFeather, selInvert:!!state.selInvert,
+    radX:state.radX, radY:state.radY, radR:state.radR, brushSize:state.brushSize,
+    maskCopy:(window.__cloneMask?__cloneMask():null),
+    filterPreset:state.filterPreset, filterTC:JSON.parse(JSON.stringify(state.filterTC||{})), crop:state.crop, rotation:state.rotation, fineRot:state.fineRot||0, flipH:state.flipH, flipV:state.flipV };
 }
 function peApplySnapshot(s){
   if(!s) return;
   $('inBright').value=s.bright; $('inContrast').value=s.contrast; $('inSat').value=s.sat;
   $('inTemp').value=s.temp; $('inVig').value=s.vig; $('inBlur').value=s.blur;
-  state.filterPreset=s.filterPreset; state.crop=s.crop; state.rotation=s.rotation; state.fineRot=s.fineRot||0; state.flipH=s.flipH; state.flipV=s.flipV;
-  updateOutputs(); peSyncUI(); render(); peRender(); scheduleSavePrefs();
+  if($('inGrain') && s.grain!=null) $('inGrain').value=s.grain;
+  if(s.cropOffX!=null){ state.cropOffX=s.cropOffX; state.cropOffY=s.cropOffY||0; state.cropZoom=s.cropZoom||1; }
+  if(s.gradI!=null){ state.gradI=s.gradI; state.gradA=s.gradA; state.gradF=s.gradF; state.gradP=s.gradP; }
+  if(s.blurMode){ state.blurMode=s.blurMode; state.selBlur=s.selBlur; state.selFeather=s.selFeather; state.selInvert=!!s.selInvert; state.radX=s.radX; state.radY=s.radY; state.radR=s.radR; state.brushSize=s.brushSize; if(window.__restoreMask) __restoreMask(s.maskCopy); if(window.__syncFxPanels) __syncFxPanels(); }
+  state.filterPreset=s.filterPreset; state.filterTC=s.filterTC?JSON.parse(JSON.stringify(s.filterTC)):{};
+  state.crop=s.crop; state.rotation=s.rotation; state.fineRot=s.fineRot||0; state.flipH=s.flipH; state.flipV=s.flipV;
+  updateOutputs(); peSyncUI(); peBuildStyles(); render(); peRender(); scheduleSavePrefs();
 }
 function pePushHistory(){
   // Empilha o estado ANTERIOR à mudança (peBaseSnap) — chamar antes de alterar.
@@ -2411,6 +2709,24 @@ function peHistoryUI(){
 }
 function peUndo(){ if(!peUndoStack.length) return; peRedoStack.push(peSnapshot()); peApplySnapshot(peUndoStack.pop()); peCommit(); peHistoryUI(); }
 function peRedo(){ if(!peRedoStack.length) return; peUndoStack.push(peSnapshot()); peApplySnapshot(peRedoStack.pop()); peCommit(); peHistoryUI(); }
+/* V39: Redefinir — volta TODA a edição ao zero (ajustes, filtro/estilo,
+   corte, rotação, espelhos, gradiente, desfoque seletivo e máscara) pra
+   recomeçar do zero. Não apaga a foto carregada nem as preferências
+   salvas do aparelho, e entra no histórico: dá pra desfazer o próprio
+   Redefinir com o botão ↩. */
+function peResetEdits(){
+  pePushHistory();
+  $('inBright').value=100; $('inContrast').value=100; $('inSat').value=100;
+  $('inTemp').value=0; $('inVig').value=0; $('inBlur').value=0;
+  if($('inGrain')) $('inGrain').value=0;
+  var rt=$('peRot'); if(rt) rt.value=0;
+  state.filterPreset='none'; state.filterTC={}; state.crop='free'; state.rotation=0; state.fineRot=0; state.flipH=false; state.flipV=false;
+  if(window.__resetFxState) __resetFxState();
+  peCommit(); updateOutputs(); peSyncUI(); peBuildStyles();
+  if(window.__syncFxPanels) __syncFxPanels();
+  render(); peRender(); scheduleSavePrefs();
+  showToast('Edição redefinida — tudo voltou ao zero');
+}
 function peToolDef(id){ for(var i=0;i<PE_TOOLS.length;i++) if(PE_TOOLS[i].id===id) return PE_TOOLS[i]; return PE_TOOLS[0]; }
 function peDispVal(t, v){ v=parseFloat(v); if(t.id==='inTemp') return ''+Math.round(v); if(t.id==='inBlur') return ''+(Math.round(v*10)/10); return ''+Math.round(v-t.def); }
 function peSelectTool(id){
@@ -2428,6 +2744,10 @@ function peBuildTools(){
     wrap.appendChild(b);
   });
 }
+/* V42: o cartão-resumo "Ajustes da foto" foi removido a pedido do
+   usuário — sem HTML, sem CSS e sem esta sincronização. Quem fecha
+   o espaço no Ajustar agora é a grade de ferramentas, que cresce
+   até o fim do painel (ver CSS .pe-tools da v42). */
 function peBuildCrops(){
   var wrap=$('peCrops'); if(!wrap || wrap.children.length) return;
   PE_CROPS.forEach(function(cp){
@@ -2444,17 +2764,18 @@ function peBuildCrops(){
 }
 function peFilterString(preset){
   var parts=['brightness(100%)','contrast(100%)','saturate(100%)'];
-  if(preset==='bw') parts.push('grayscale(1)');
-  if(preset==='vintage') parts.push('sepia(.45) contrast(.92) brightness(1.05)');
-  if(preset==='warm') parts.push('sepia(.28) saturate(1.25) brightness(1.03)');
-  if(preset==='cool') parts.push('hue-rotate(-12deg) saturate(1.1) brightness(1.02)');
-  if(preset==='drama') parts.push('contrast(1.3) saturate(1.2) brightness(.94)');
+  var fx=FILTER_FX[preset]; if(fx) parts.push(fx);
+  /* A miniatura mostra o efeito real do filtro na foto, incluindo o
+     Tom/Cor guardado daquele filtro. */
+  var tcs=peFilterTCString(preset); if(tcs) parts.push(tcs);
   return parts.join(' ');
 }
 function peBuildStyles(){
   var wrap=$('peStyles'); if(!wrap) return;
   wrap.innerHTML='';
+  var nStyles=0;
   PE_FILTERS.forEach(function(f){
+    if(f.cat!==peStyleCat) return;
     var b=document.createElement('button'); b.type='button'; b.className='pe-style'+(state.filterPreset===f.id?' active':''); b.dataset.filter=f.id;
     var cv=document.createElement('canvas'); cv.width=152; cv.height=120; cv.setAttribute('aria-hidden','true');
     if(state.img){
@@ -2468,15 +2789,30 @@ function peBuildStyles(){
     }
     var lb=document.createElement('span'); lb.textContent=f.name;
     b.appendChild(cv); b.appendChild(lb);
+    /* V41: engrenagem dentro da miniatura do filtro selecionado —
+       tocar nela abre a configuração de tonalidade daquele filtro. */
+    if(state.filterPreset===f.id){
+      var gear=document.createElement('span'); gear.className='pe-style-gear'; gear.textContent='⚙';
+      gear.setAttribute('role','button'); gear.setAttribute('aria-label','Configurar tonalidade de '+f.name);
+      gear.addEventListener('click', function(e){ e.stopPropagation(); peOpenTonePanel(); });
+      b.appendChild(gear);
+    }
     b.addEventListener('click', function(){
-      if(state.filterPreset!==f.id) pePushHistory();
-      state.filterPreset=f.id; peCommit(); peSyncUI(); render(); peRender(); scheduleSavePrefs();
+      /* Tocar no filtro JÁ selecionado abre o painel Tom/Cor dele. */
+      if(state.filterPreset===f.id){ peOpenTonePanel(); return; }
+      pePushHistory();
+      state.filterPreset=f.id; peCloseTonePanel(); peCommit(); peBuildStyles(); peSyncUI(); render(); peRender(); scheduleSavePrefs();
     });
-    wrap.appendChild(b);
+    wrap.appendChild(b); nStyles++;
   });
+  /* V44: a contagem fica registrada no contêiner, mas a esteira
+     horizontal não depende dela — todas as categorias usam a mesma
+     fileira única de miniaturas uniformes (ver bloco V44 no CSS). */
+  wrap.dataset.count=nStyles;
 }
 function peSyncUI(){
   document.querySelectorAll('#peStyles .pe-style').forEach(function(b){ b.classList.toggle('active', b.dataset.filter===state.filterPreset); });
+  peSyncTonePanel();
   document.querySelectorAll('#peCrops .pe-crop[data-cropv]').forEach(function(b){
     var v=b.dataset.cropv, on=false;
     if(v==='free') on=(state.crop==='free');
@@ -2500,7 +2836,16 @@ function peShowSection(name){
   document.querySelectorAll('.pe-bb').forEach(function(b){ b.classList.toggle('active', b.dataset.pe===name); });
   var h=$('peHandles'); if(h) h.classList.toggle('on', name==='crop');
   var pe=$('photoEditor'); if(pe) pe.classList.toggle('form-mode', PE_FORM_SECTIONS.indexOf(name)>-1);
-  if(name==='styles') peBuildStyles();
+  if(name==='styles'){
+    /* Abre Estilos já na categoria do filtro ativo, pra ele aparecer
+       selecionado na grade. */
+    var af=null; PE_FILTERS.forEach(function(x){ if(x.id===state.filterPreset) af=x; });
+    if(af && af.cat!==peStyleCat){
+      peStyleCat=af.cat;
+      document.querySelectorAll('#peStyleCats .pe-style-cat').forEach(function(b){ b.classList.toggle('active', b.dataset.cat===af.cat); });
+    }
+    peBuildStyles(); peSyncTonePanel();
+  }
   peRender();
 }
 /* Nas seções de moldura/EXIF, qualquer ajuste redesenha a prévia com moldura. */
@@ -2518,12 +2863,13 @@ function peShowSection(name){
 })();
 function peCroppedDims(){
   var sw=state.origW, sh=state.origH;
-  if(state.crop!=='free' && sw && sh){
+  if(window.__cropRect && sw && sh){ var __cr3=__cropRect(sw,sh); sw=__cr3.w; sh=__cr3.h; }
+  else if(state.crop!=='free' && sw && sh){
     var target=parseFloat(state.crop), cur=sw/sh;
     if(cur>target) sw=Math.round(sh*target); else if(cur<target) sh=Math.round(sw/target);
   }
   if(state.rotation===90||state.rotation===270){ var t=sw; sw=sh; sh=t; }
-  return {w:sw, h:sh};
+  return {w:Math.round(sw), h:Math.round(sh)};
 }
 function peRender(){
   var cv=$('peCanvas'); if(!cv || !state.img) return;
@@ -2541,7 +2887,8 @@ function peRender(){
   }
   var img=state.img;
   var sw=img.naturalWidth, sh=img.naturalHeight, sx=0, sy=0;
-  if(state.crop!=='free'){
+  if(window.__cropRect){ var __cr2=__cropRect(sw,sh); sx=__cr2.x; sy=__cr2.y; sw=__cr2.w; sh=__cr2.h; }
+  else if(state.crop!=='free'){
     var target=parseFloat(state.crop), cur=sw/sh;
     if(cur>target){ var nw=sh*target; sx=(sw-nw)/2; sw=nw; }
     else if(cur<target){ var nh=sw/target; sy=(sh-nh)/2; sh=nh; }
@@ -2565,6 +2912,7 @@ function peRender(){
     g.addColorStop(0,'rgba(0,0,0,0)'); g.addColorStop(1,'rgba(0,0,0,'+(vig/100)+')');
     c.fillStyle=g; c.fillRect(0,0,dw,dh);
   }
+  if(window.__applyPhotoFx) __applyPhotoFx(cv, dw, dh);
   var d=peCroppedDims(); var res=$('peRes'); if(res) res.textContent=d.w+' × '+d.h;
 }
 function peRotateStep(deg){ pePushHistory(); state.rotation=(state.rotation+deg+360)%360; peCommit(); peSyncUI(); render(); peRender(); scheduleSavePrefs(); }
@@ -2591,6 +2939,9 @@ function closePhotoEditor(){
       armSl();
       var el=$(peTool); if(!el) return;
       el.value=sl.value; updateOutputs();
+      /* V39: na ferramenta Gradiente, o slider grande é a intensidade —
+         ela mora em state.gradI, então sincroniza o estado e o painel. */
+      if(peTool==='inGradI'){ state.gradI=parseInt(sl.value)||0; if(window.__syncFxPanels) __syncFxPanels(); }
       $('peAdjVal').textContent=peDispVal(peToolDef(peTool), sl.value);
       scheduleRender(); peRender();
     });
@@ -2613,8 +2964,60 @@ function closePhotoEditor(){
     b.addEventListener('click', function(){
       document.querySelectorAll('#peStyleCats .pe-style-cat').forEach(function(x){ x.classList.remove('active'); });
       b.classList.add('active');
+      peStyleCat=b.dataset.cat||'basico';
+      peBuildStyles(); peSyncTonePanel();
     });
   });
+})();
+/* ---------- V40: controles Tom/Cor do filtro selecionado ----------
+   Grade arrastável (horizontal = Cor, vertical = Tom) + dois sliders,
+   tudo sincronizado. Um gesto = um passo no histórico (mesmo padrão
+   "armado" do slider principal); ao soltar, a miniatura do filtro é
+   redesenhada com o ajuste e tudo é salvo nas preferências. */
+(function(){
+  var st=$('inTcTone'), sc=$('inTcColor'), pad=$('peTonePad'), reset=$('peToneReset');
+  if(!st || !sc) return;
+  /* V41: fechar o painel Tom/Cor no ✕; trocar de categoria também fecha. */
+  var closeBtn=$('peToneClose');
+  if(closeBtn) closeBtn.addEventListener('click', function(){ peCloseTonePanel(); });
+  document.querySelectorAll('#peStyleCats .pe-style-cat').forEach(function(b){
+    b.addEventListener('click', function(){ peCloseTonePanel(); });
+  });
+  var armed=false;
+  function arm(){ if(!armed){ armed=true; pePushHistory(); } }
+  function finish(){ if(!armed) return; armed=false; peCommit(); peBuildStyles(); scheduleSavePrefs(); }
+  function apply(t, c){ peSetFilterTC(state.filterPreset, t, c); peSyncTonePanel(); scheduleRender(); peRender(); scheduleSavePrefs(); }
+  function fromSliders(){ apply(parseInt(st.value)||0, parseInt(sc.value)||0); }
+  [st, sc].forEach(function(el){
+    el.addEventListener('pointerdown', arm);
+    el.addEventListener('focus', arm);
+    el.addEventListener('input', function(){ arm(); fromSliders(); });
+    el.addEventListener('change', finish);
+  });
+  if(pad){
+    var dragging=false;
+    var padSet=function(e){
+      var r=pad.getBoundingClientRect(); if(!r.width || !r.height) return;
+      var fx=(e.clientX-r.left)/r.width, fy=(e.clientY-r.top)/r.height;
+      fx=Math.max(0,Math.min(1,fx)); fy=Math.max(0,Math.min(1,fy));
+      apply(Math.round((0.5-fy)*200), Math.round((fx-0.5)*200));
+    };
+    pad.addEventListener('pointerdown', function(e){ dragging=true; arm(); try{ pad.setPointerCapture(e.pointerId); }catch(err){} padSet(e); e.preventDefault(); });
+    pad.addEventListener('pointermove', function(e){ if(dragging) padSet(e); });
+    pad.addEventListener('pointerup', function(){ dragging=false; finish(); });
+    pad.addEventListener('pointercancel', function(){ dragging=false; finish(); });
+    pad.addEventListener('dblclick', function(){ if(reset) reset.click(); });
+  }
+  if(reset){
+    reset.addEventListener('click', function(){
+      var tc=peFilterTC(state.filterPreset);
+      if(!tc.t && !tc.c) return;
+      pePushHistory();
+      peSetFilterTC(state.filterPreset, 0, 0);
+      peCommit(); peSyncTonePanel(); peBuildStyles();
+      scheduleRender(); peRender(); scheduleSavePrefs();
+    });
+  }
 })();
 
 ['optShowLogo'].forEach(function(id){ var el=$(id); if(el) el.addEventListener('change', render); });
@@ -2712,7 +3115,7 @@ function drawSamples(){
         ['#f6a83c','#d96c06','#7a3a06'],['#7a8ba0','#42566e','#1e2c3e']
       ];
       var sc=scenes[idx%scenes.length];
-      var photoH=(frame==='paramfoot'||frame==='paramcorner'||frame==='paramoverlay'||frame==='techsheet')?H:(frame==='framewide'?H-150:((frame==='vivopills'||frame==='vivocenter')?H-118:(frame==='huaweivivo'?H-84:H-78)));
+      var photoH=(frame==='paramfoot'||frame==='paramcorner'||frame==='paramoverlay'||frame==='techsheet')?H:(frame==='framewide'?H-150:((frame==='vivopills'||frame==='vivocenter')?H-118:H-78));
       var g=x.createLinearGradient(0,0,0,photoH); g.addColorStop(0,sc[0]); g.addColorStop(.62,sc[1]); g.addColorStop(1,sc[2]);
       // moldura base
       var bgc = frame==='letterbox' ? '#000000' : (frame==='framethin' ? '#f2e9d8' : '#ffffff');
@@ -2740,19 +3143,11 @@ function drawSamples(){
         x.fillStyle='#f2ede4'; x.font='500 12px monospace'; x.textAlign='center';
         x.fillText('23mm  •  f/1.6  •  1/115  •  ISO 50', W/2, pad+ph2-bh+bh*0.32);
         x.fillStyle='#8f8a80'; x.font='500 10px monospace';
-        x.fillText('vivo X90 Pro+  •  @flavio_photosx', W/2, pad+ph2-bh+bh*0.62);
+        x.fillText('vivo X90 Pro+', W/2, pad+ph2-bh+bh*0.62);
       }
       if(frame==='framewide'){
         x.fillStyle='#191919'; x.font='500 14px Manrope, sans-serif'; x.textAlign='center';
         x.fillText('Paris, France     2026/12/04', W/2, photoH+36);
-        x.fillStyle='#8a8178'; x.font='500 13px Manrope, sans-serif';
-        x.fillText('flavio_photosx', W/2, photoH+62);
-      }
-      if(frame==='framethin'){
-        x.save(); x.shadowColor='rgba(0,0,0,.45)'; x.shadowBlur=4;
-        x.fillStyle='rgba(255,255,255,.95)'; x.font='600 13px Manrope, sans-serif'; x.textAlign='right';
-        x.fillText('@flavio_photosx', W-pad-12, pad+ph2-12);
-        x.restore();
       }
       if(frame==='paramoverlay'){
         x.save(); x.shadowColor='rgba(0,0,0,.5)'; x.shadowBlur=5; x.textAlign='center';
@@ -2763,7 +3158,7 @@ function drawSamples(){
       }
       if(frame==='techsheet'){
         var scx=photoW+(W-photoW)/2;
-        var rowsS=[['TakenAt','2026/12/04'],['Location','Paris'],['Focal','135mm'],['Aperture','f/1.6'],['Shutter','1/115s'],['ISO','50'],['PhotoBy','flavio_photosx'],['ShotOn','vivo X90 Pro+']];
+        var rowsS=[['TakenAt','2026/12/04'],['Location','Paris'],['Focal','135mm'],['Aperture','f/1.6'],['Shutter','1/115s'],['ISO','50'],['ShotOn','vivo X90 Pro+']];
         var ry0=Math.round(H/2-(rowsS.length*40)/2)+10;
         for(var ri=0;ri<rowsS.length;ri++){ var ry=ry0+ri*40;
           x.fillStyle='#a09a90'; x.font='500 11px Manrope, sans-serif'; x.textAlign='right'; x.fillText(rowsS[ri][0], scx-8, ry);
@@ -2776,20 +3171,18 @@ function drawSamples(){
         x.fillStyle=sgr; x.fillRect(pad,pad+ph2*0.76,W-pad*2,ph2*0.24);
         x.fillStyle='#fff'; x.font='600 15px Manrope, sans-serif'; x.textAlign='left'; x.fillText('vivo X90 Pro+', pad+16, pad+ph2-44);
         x.font='500 11px monospace'; x.fillText('23mm   f/1.6   1/115   ISO 50', pad+16, pad+ph2-22);
-        x.textAlign='right'; x.font='600 11px Manrope, sans-serif'; x.fillText('@flavio_photosx', W-pad-16, pad+ph2-22);
       }
       if(frame==='paramcorner'){
         x.save(); x.shadowColor='rgba(0,0,0,.6)'; x.shadowBlur=4;
         x.fillStyle='rgba(255,255,255,.8)'; x.font='500 10px monospace'; x.textAlign='left';
-        x.fillText('vivo X90 Pro+  •  @flavio_photosx', pad+14, pad+ph2-36);
+        x.fillText('vivo X90 Pro+', pad+14, pad+ph2-36);
         x.fillStyle='rgba(255,255,255,.95)'; x.font='500 11px monospace';
         x.fillText('23mm   f/1.6   1/115   ISO 50', pad+14, pad+ph2-20);
         x.restore();
       }
       if(frame==='cover'){
         x.save(); x.shadowColor='rgba(0,0,0,.45)'; x.shadowBlur=8; x.textAlign='center';
-        x.fillStyle='rgba(255,255,255,.85)'; x.font='600 10px Manrope, sans-serif'; x.fillText('R E V I S T A   D E   F O T O G R A F I A', W/2, pad+26);
-        x.fillStyle='#fff'; x.font='700 30px Georgia, serif'; x.fillText('FLAVIO PHOTOSX', W/2, pad+62);
+        x.fillStyle='#fff'; x.font='600 13px Manrope, sans-serif'; x.fillText('R E V I S T A   D E   F O T O G R A F I A', W/2, pad+46);
         x.restore();
       }
       // rodape EXIF da moldura aplicada
@@ -2803,8 +3196,7 @@ function drawSamples(){
         x.fillStyle='#c9c2b4'; x.fillRect(pad, y0+6, W-pad*2, 1);
         x.fillStyle='#1c1a17'; x.font='600 11px Manrope, sans-serif'; x.textAlign='left'; x.fillText('VIVO X90 PRO+', pad, y0+30);
         x.fillStyle='#9a917f'; x.textAlign='right'; x.fillText('F/1.6   1/115   ISO 50', W-pad, y0+30);
-        x.font='500 10px Manrope, sans-serif'; x.textAlign='left'; x.fillText('@flavio_photosx', pad, y0+48);
-        x.textAlign='right'; x.fillText('2026.12.04 16:15', W-pad, y0+48);
+        x.font='500 10px Manrope, sans-serif'; x.textAlign='right'; x.fillText('2026.12.04 16:15', W-pad, y0+48);
       } else if(frame==='editorial'){
         x.fillStyle='#7d7666'; x.fillRect(pad, y0+2, W-pad*2, 1); x.fillRect(pad, y0+6, W-pad*2, 1);
         x.font='600 8px Manrope, sans-serif'; x.textAlign='left'; x.fillText('CÂMERA', pad, y0+20);
@@ -2813,11 +3205,10 @@ function drawSamples(){
         x.fillStyle='#141414'; x.font='700 16px Georgia, serif'; x.textAlign='left'; x.fillText('vivo X90 Pro+', pad, y0+42);
         x.font='600 17px Georgia, serif'; x.textAlign='center'; x.fillText('23mm', W/2, y0+42);
         x.fillStyle='#7d7666'; x.font='500 10px monospace'; x.fillText('f/1.6  1/115  ISO 50', W/2, y0+58);
-        x.fillStyle='#141414'; x.font='600 11px Manrope, sans-serif'; x.textAlign='right'; x.fillText('@flavio_photosx', W-pad, y0+40);
       } else if(frame==='cover'){
         x.fillStyle='#c9c2b4'; x.fillRect(pad, y0+4, W-pad*2, 1);
         x.fillStyle='#141414'; x.font='600 12px Manrope, sans-serif'; x.textAlign='center'; x.fillText('VIVO X90 PRO+    —    F/1.6  •  1/115  •  ISO 50', W/2, y0+28);
-        x.fillStyle='#7d7666'; x.font='500 10px Manrope, sans-serif'; x.fillText('@flavio_photosx  •  2026.12.04 16:15', W/2, y0+48);
+        x.fillStyle='#7d7666'; x.font='500 10px Manrope, sans-serif'; x.fillText('2026.12.04 16:15', W/2, y0+48);
       } else if(frame==='vivopills'){
         x.fillStyle='#141414'; x.font='700 19px Manrope, sans-serif'; x.textAlign='center'; x.fillText('vivo X90 Pro+', W/2, y0+16);
         var vals=[['1/115','s'],['50','ISO'],['135','mm'],['1.6','f']];
@@ -2829,23 +3220,15 @@ function drawSamples(){
           x.fillStyle='#141414'; x.font='600 14px Manrope, sans-serif'; x.fillText(vals[vi][0], px0+pw2/2, py0+8);
           x.fillStyle='#8a8178'; x.font='500 10px Manrope, sans-serif'; x.fillText(vals[vi][1], px0+pw2/2, py0+ph3+5);
         }
-      } else if(frame==='huaweivivo'){
-        x.fillStyle='#141414'; x.font='700 15px Manrope, sans-serif'; x.textAlign='left'; x.fillText('vivo X90 Pro+', pad+4, y0+18);
-        x.fillStyle='#8a8178'; x.font='500 10px monospace'; x.fillText('f/1.6  1/115s  ISO50', pad+4, y0+40);
-        x.fillStyle='#141414'; x.font='500 26px Manrope, sans-serif'; x.textAlign='center'; x.fillText('135mm', W*0.60, y0+22);
-        x.font='600 11px Manrope, sans-serif'; x.textAlign='right'; x.fillText('@flavio_photosx', W-pad-4, y0+18);
-        x.fillStyle='#8a8178'; x.font='500 10px Manrope, sans-serif'; x.fillText('2026.12.04 16:15', W-pad-4, y0+38);
       } else if(frame==='vivocenter'){
         x.fillStyle='#141414'; x.font='700 19px Manrope, sans-serif'; x.textAlign='center'; x.fillText('vivo X90 Pro+', W/2, y0+14);
         x.font='500 12px Manrope, sans-serif'; x.fillText('2026.12.04   |   135mm f/1.6 1/115s ISO50   |   Paris, France', W/2, y0+48);
-        x.fillStyle='#8a8178'; x.font='500 12px Manrope, sans-serif'; x.fillText('flavio_photosx', W/2, y0+76);
       } else {
         x.fillStyle=fg; x.font='800 24px Manrope, sans-serif'; x.textAlign='left'; x.fillText('vivo', pad+4, y0+30);
         x.textAlign='center'; x.font='600 16px Manrope, sans-serif'; x.fillText('vivo X90 Pro+', W/2, y0+18);
         x.fillStyle=sub; x.font='500 12px monospace'; x.fillText('f/1.6  1/115s  ISO 50', W/2, y0+40);
         x.fillStyle=fg; x.font='500 20px Manrope, sans-serif'; x.fillText('135mm', W/2+118, y0+36);
-        x.textAlign='right'; x.font='600 13px Manrope, sans-serif'; x.fillText('@flavio_photosx', W-pad-4, y0+18);
-        x.fillStyle=sub; x.font='500 11px Manrope, sans-serif'; x.fillText('2026.12.04 16:15', W-pad-4, y0+38);
+        x.fillStyle=sub; x.font='500 11px Manrope, sans-serif'; x.textAlign='right'; x.fillText('2026.12.04 16:15', W-pad-4, y0+38);
       }
     }catch(e){}
   });
@@ -2858,13 +3241,17 @@ function drawSamples(){
    não reseta mais esses ajustes, eles também continuam valendo ao trocar
    de foto. Só os valores de EXIF lidos da foto mudam. */
 var PREFS_KEY='exifFramePrefsV1';
-var PREF_INPUT_IDS=['inBright','inContrast','inSat','inTemp','inVig','inBlur','inPad','inExifSize','inWmSize','inWmOp','inAuthor','inCaption','exLocation','inWmText','inWmColor','inWmShadow','inWmRepeat','inBorderColor','inLogoText','inLogoSize','inLogoOp','expFormat','setAuthor','setWmText','fixAperture','fixShutter','fixIso','fixFocal'];
+var PREF_INPUT_IDS=['inBright','inContrast','inSat','inTemp','inVig','inBlur','inGrain','inPad','inExifSize','inWmSize','inWmOp','inAuthor','inCaption','exLocation','inWmText','inWmColor','inWmShadow','inWmRepeat','inBorderColor','inLogoText','inLogoSize','inLogoOp','expFormat','setAuthor','setWmText','fixAperture','fixShutter','fixIso','fixFocal'];
 var PREF_CHECK_IDS=['optShowExif','optShowDate','optShowLoc','optShowAuthor','optWmOn','optCustomBorder','optShowLogo','fixUse','fixPriority'];
 function collectPrefs(){
   var p={inputs:{},checks:{},state:{}};
   PREF_INPUT_IDS.forEach(function(id){ var el=$(id); if(el) p.inputs[id]=el.value; });
   PREF_CHECK_IDS.forEach(function(id){ var el=$(id); if(el) p.checks[id]=!!el.checked; });
-  p.state={frame:state.frame,crop:state.crop,filterPreset:state.filterPreset,wmPos:state.wmPos,rotation:state.rotation,fineRot:state.fineRot||0,flipH:state.flipH,flipV:state.flipV,logoBrand:state.logoBrand,logoVer:state.logoVer,logoSize:state.logoSize,logoOp:state.logoOp,logoPos:state.logoPos||'left',frameBg:state.frameBg||null,exifFont:state.exifFont||'atual',exifItalic:!!state.exifItalic,exifUnderline:!!state.exifUnderline,favorites:state.favorites.slice()};
+  p.state={frame:state.frame,crop:state.crop,filterPreset:state.filterPreset,filterTC:state.filterTC||{},wmPos:state.wmPos,rotation:state.rotation,fineRot:state.fineRot||0,flipH:state.flipH,flipV:state.flipV,logoBrand:state.logoBrand,logoVer:state.logoVer,logoSize:state.logoSize,logoOp:state.logoOp,logoPos:state.logoPos||'left',frameBg:state.frameBg||null,exifFont:state.exifFont||'atual',exifItalic:!!state.exifItalic,exifUnderline:!!state.exifUnderline,favorites:state.favorites.slice(),
+    cropOffX:state.cropOffX||0,cropOffY:state.cropOffY||0,cropZoom:state.cropZoom||1,
+    gradI:state.gradI||0,gradA:state.gradA,gradF:state.gradF,gradP:state.gradP,
+    blurMode:state.blurMode,selBlur:state.selBlur,selFeather:state.selFeather,selInvert:!!state.selInvert,
+    radX:state.radX,radY:state.radY,radR:state.radR,brushSize:state.brushSize};
   return p;
 }
 function savePrefs(){ try{ localStorage.setItem(PREFS_KEY, JSON.stringify(collectPrefs())); }catch(e){} }
@@ -2885,6 +3272,7 @@ function loadPrefs(){
       if(typeof st.flipV==='boolean') state.flipV=st.flipV;
       if(st.crop){ state.crop=st.crop; document.querySelectorAll('#cropPills .pill').forEach(function(x){ x.classList.toggle('active', x.dataset.crop===String(st.crop)); }); }
       if(st.filterPreset){ state.filterPreset=st.filterPreset; document.querySelectorAll('#filterBtns .filter-btn').forEach(function(x){ x.classList.toggle('active', x.dataset.filter===st.filterPreset); }); }
+      if(st.filterTC && typeof st.filterTC==='object'){ var _ftc={}; Object.keys(st.filterTC).forEach(function(k){ var v=st.filterTC[k]; if(v && isFinite(v.t) && isFinite(v.c)) _ftc[k]={t:Math.max(-100,Math.min(100,Math.round(v.t))),c:Math.max(-100,Math.min(100,Math.round(v.c)))}; }); state.filterTC=_ftc; }
       if(st.wmPos){ state.wmPos=st.wmPos; document.querySelectorAll('#posGrid .posbtn').forEach(function(x){ x.classList.toggle('active', x.dataset.pos===st.wmPos); }); }
       if(st.logoVer){ state.logoVer=st.logoVer; document.querySelectorAll('#logoVerPills .pill').forEach(function(x){ x.classList.toggle('active', x.dataset.ver===st.logoVer); }); }
       if(typeof st.logoSize==='number'){ state.logoSize=st.logoSize; var lse=$('oLogoSize'); if(lse) lse.textContent=st.logoSize+'%'; }
@@ -2893,6 +3281,10 @@ function loadPrefs(){
       if(['atual','mono','serif','system'].indexOf(st.exifFont)>-1) state.exifFont=st.exifFont;
       if(typeof st.exifItalic==='boolean') state.exifItalic=st.exifItalic;
       if(typeof st.exifUnderline==='boolean') state.exifUnderline=st.exifUnderline;
+      if(typeof st.cropOffX==='number'){ state.cropOffX=st.cropOffX; state.cropOffY=st.cropOffY||0; state.cropZoom=st.cropZoom||1; }
+      if(typeof st.gradI==='number'){ state.gradI=st.gradI; state.gradA=st.gradA; state.gradF=st.gradF; state.gradP=st.gradP; }
+      if(st.blurMode){ state.blurMode=st.blurMode; state.selBlur=st.selBlur; state.selFeather=st.selFeather; state.selInvert=!!st.selInvert; state.radX=st.radX; state.radY=st.radY; state.radR=st.radR; state.brushSize=st.brushSize; }
+      try{ if(window.__syncFxPanels) __syncFxPanels(); }catch(e){}
       try{ syncExifFontUI(); }catch(e){}
       if(st.frameBg==='white'||st.frameBg==='black'||st.frameBg==='blur') state.frameBg=st.frameBg;
       else if(p.checks && p.checks.optCustomBorder && p.inputs && p.inputs.inBorderColor){
@@ -3045,6 +3437,727 @@ document.addEventListener('click', function(){ setTimeout(scheduleSavePrefs, 60)
 drawSamples();
 updateOutputs();
 loadPrefs();
+</script>
+<script>
+/* ================= V37 =================
+   1) Pinça/zoom só onde serve (Recortar e recorte da foto de perfil).
+   2) Confirmação ao sair pela tela inicial (botão e gesto de voltar).
+   3) Recortar: retângulo fixo, foto se move por baixo (arrastar + pinça),
+      Centralizar e grade dos terços enquanto ajusta.
+   4) Granulado, 5) Gradiente linear, 6) Desfoque seletivo (Auto com
+      MobileSAM no aparelho + Radial + Pincel). */
+
+/* ---------- Recorte: janela de corte com posição e zoom ---------- */
+function __cropRect(W, H){
+  var sx=0, sy=0, sw=W, sh=H;
+  if(state.crop!=='free'){
+    var target=parseFloat(state.crop), cur=W/H;
+    if(isFinite(target) && target>0){
+      if(cur>target) sw=H*target;
+      else if(cur<target) sh=W/target;
+    }
+  }
+  var z=Math.max(1, Math.min(4, state.cropZoom||1));
+  if(z>1){ var nw=sw/z, nh=sh/z; sx+=(sw-nw)/2; sy+=(sh-nh)/2; sw=nw; sh=nh; }
+  var slackX=W-sw, slackY=H-sh;
+  sx+=(state.cropOffX||0)*(slackX/2);
+  sy+=(state.cropOffY||0)*(slackY/2);
+  sx=Math.max(0, Math.min(slackX, sx));
+  sy=Math.max(0, Math.min(slackY, sy));
+  return { x:Math.round(sx), y:Math.round(sy), w:Math.max(1,Math.round(sw)), h:Math.max(1,Math.round(sh)) };
+}
+function centerCrop(){
+  pePushHistory();
+  state.cropOffX=0; state.cropOffY=0; state.cropZoom=1;
+  peCommit(); render(); peRender(); scheduleSavePrefs();
+  showToast('Corte centralizado');
+}
+function __resetFxState(){
+  state.cropOffX=0; state.cropOffY=0; state.cropZoom=1;
+  state.gradI=0; state.gradA=180; state.gradF=50; state.gradP=0.5;
+  state.blurMode='full'; state.selBlur=12; state.selFeather=50; state.selInvert=false;
+  state.radX=0.5; state.radY=0.45; state.radR=0.32; state.brushSize=12;
+  __maskCanvas=null; __maskHas=false;
+  __syncFxPanels();
+}
+
+/* ---------- Máscara do desfoque seletivo (pincel / Auto) ---------- */
+var __maskCanvas=null, __maskHas=false, __brushErase=false;
+function __ensureMask(){
+  if(__maskCanvas) return __maskCanvas;
+  if(!state.img) return null;
+  var cr=__cropRect(state.origW||state.img.naturalWidth, state.origH||state.img.naturalHeight);
+  var mw=Math.max(64, Math.min(1100, cr.w));
+  var mh=Math.max(64, Math.round(mw*cr.h/cr.w));
+  __maskCanvas=document.createElement('canvas'); __maskCanvas.width=mw; __maskCanvas.height=mh;
+  var mc=__maskCanvas.getContext('2d'); mc.fillStyle='#000'; mc.fillRect(0,0,mw,mh);
+  __maskHas=false;
+  return __maskCanvas;
+}
+function __cloneMask(){
+  if(!__maskCanvas || !__maskHas) return null;
+  var c=document.createElement('canvas'); c.width=__maskCanvas.width; c.height=__maskCanvas.height;
+  c.getContext('2d').drawImage(__maskCanvas,0,0);
+  return c;
+}
+function __restoreMask(c){
+  if(c){ __maskCanvas=c; __maskHas=true; }
+  else { __maskCanvas=null; __maskHas=false; }
+}
+
+/* ---------- Efeitos sobre a foto: gradiente, desfoque seletivo, granulado ---------- */
+function __applyGradient(c, dw, dh){
+  var I=state.gradI||0; if(!I) return;
+  var ang=(state.gradA||0)*Math.PI/180;
+  var ux=Math.cos(ang), uy=Math.sin(ang);
+  var L=(Math.abs(dw*ux)+Math.abs(dh*uy))/2; if(L<1) return;
+  var cx=dw/2, cy=dh/2;
+  var f=0.04+(state.gradF/100)*0.96;
+  var p0=Math.max(0, Math.min(1, (state.gradP!=null?state.gradP:0.5)-f/2));
+  var p1=Math.max(0, Math.min(1, (state.gradP!=null?state.gradP:0.5)+f/2));
+  var col=I<0?'0,0,0':'255,255,255';
+  var a=Math.min(0.85, Math.abs(I)/100*0.85);
+  var g=c.createLinearGradient(cx-ux*L, cy-uy*L, cx+ux*L, cy+uy*L);
+  g.addColorStop(0,'rgba('+col+','+a+')');
+  g.addColorStop(Math.max(0.001,p0),'rgba('+col+','+a+')');
+  g.addColorStop(Math.min(0.999,p1),'rgba('+col+',0)');
+  g.addColorStop(1,'rgba('+col+',0)');
+  c.save(); c.fillStyle=g; c.fillRect(0,0,dw,dh); c.restore();
+}
+function __sharpMaskCanvas(dw, dh){
+  var m=document.createElement('canvas'); m.width=dw; m.height=dh;
+  var mc=m.getContext('2d'); if(!mc) return null;
+  if(state.blurMode==='radial'){
+    var cx=state.radX*dw, cy=state.radY*dh, r=state.radR*Math.min(dw,dh);
+    var soft=0.15+(state.selFeather/100)*0.85;
+    var g=mc.createRadialGradient(cx,cy,Math.max(0,r*(1-soft)),cx,cy,r);
+    g.addColorStop(0,'rgba(255,255,255,1)');
+    g.addColorStop(1,'rgba(255,255,255,0)');
+    mc.fillStyle=g; mc.fillRect(0,0,dw,dh);
+    return m;
+  }
+  if((state.blurMode==='brush'||state.blurMode==='auto') && __maskCanvas && __maskHas){
+    mc.drawImage(__maskCanvas,0,0,dw,dh);
+    return m;
+  }
+  return null;
+}
+function __applySelectiveBlur(target, dw, dh){
+  var amt=state.selBlur||0;
+  if(state.blurMode==='full' || amt<=0) return;
+  var mask=__sharpMaskCanvas(dw,dh); if(!mask) return;
+  var tc=target.getContext('2d'); if(!tc) return;
+  var bc=document.createElement('canvas'); bc.width=dw; bc.height=dh;
+  var bx=bc.getContext('2d'); if(!bx) return;
+  var px=Math.max(1, Math.round(amt*(dw/1100)));
+  var drew=false;
+  if(__filterSupported){
+    try{ bx.filter='blur('+px+'px)'; bx.drawImage(target,-px,-px,dw+px*2,dh+px*2); drew=true; }catch(e){ drew=false; }
+    try{ bx.filter='none'; }catch(e){}
+  }
+  if(!drew){
+    try{
+      var k=Math.max(2, Math.round(px/2));
+      var tw=Math.max(8,Math.round(dw/k)), th=Math.max(8,Math.round(dh/k));
+      var t=document.createElement('canvas'); t.width=tw; t.height=th;
+      t.getContext('2d').drawImage(target,0,0,tw,th);
+      bx.imageSmoothingEnabled=true; bx.imageSmoothingQuality='high';
+      bx.drawImage(t,0,0,dw,dh); drew=true;
+    }catch(e){}
+  }
+  if(!drew) return;
+  /* A cópia desfocada só aparece onde a máscara NÃO marca nítido:
+     apaga dela a área nítida (ou, invertido, mantém só essa área). */
+  var featherPx=Math.round((state.selFeather/100)*Math.min(dw,dh)*0.06);
+  bx.save();
+  bx.globalCompositeOperation = state.selInvert ? 'destination-in' : 'destination-out';
+  if(__filterSupported && featherPx>0 && state.blurMode!=='radial'){
+    try{ bx.filter='blur('+featherPx+'px)'; }catch(e){}
+  }
+  bx.drawImage(mask,0,0);
+  bx.restore();
+  tc.save(); tc.drawImage(bc,0,0); tc.restore();
+}
+var __noiseTiles=null;
+function __applyGrain(c, dw, dh){
+  var el=$('inGrain'); if(!el) return;
+  var amt=parseInt(el.value)||0; if(amt<=0) return;
+  /* V39 (correção): o ruído antigo variava só entre 118 e 138 (quase o
+     cinza neutro do 'overlay') e a opacidade ia até 0,6 — o desvio final
+     era de ±3 níveis de cinza, invisível em foto real, ainda mais depois
+     que a prévia é reduzida na tela. Agora o ruído varia ±44 em torno do
+     neutro (84–172), a opacidade chega a 0,8 e o padrão é desenhado com
+     escala 1,5×, pra o grão sobreviver à redução da prévia e continuar
+     visível também na exportação, em qualquer valor do slider. */
+  if(!__noiseTiles){
+    __noiseTiles=[];
+    for(var n=0;n<4;n++){
+      var nc=document.createElement('canvas'); nc.width=256; nc.height=256;
+      var nx=nc.getContext('2d'); var id=nx.createImageData(256,256); var d=id.data;
+      for(var i=0;i<d.length;i+=4){ var v=Math.round(128+(Math.random()*2-1)*44); if(v<0)v=0; if(v>255)v=255; d[i]=v; d[i+1]=v; d[i+2]=v; d[i+3]=255; }
+      nx.putImageData(id,0,0); __noiseTiles.push(nc);
+    }
+  }
+  var tile=__noiseTiles[Math.floor(Math.random()*__noiseTiles.length)];
+  c.save();
+  try{ c.globalCompositeOperation='overlay'; }catch(e){}
+  c.globalAlpha=Math.min(0.8, amt/100*0.8);
+  var pat=null;
+  try{ pat=c.createPattern(tile,'repeat'); }catch(e){}
+  if(pat){
+    var gs=1.5;
+    c.translate(-Math.floor(Math.random()*128), -Math.floor(Math.random()*128));
+    c.scale(gs,gs);
+    c.fillStyle=pat; c.fillRect(0,0,dw/gs+256,dh/gs+256);
+  }
+  c.restore();
+}
+function __applyPhotoFx(target, dw, dh){
+  var c=target.getContext('2d'); if(!c) return;
+  __applyGradient(c, dw, dh);
+  __applySelectiveBlur(target, dw, dh);
+  __applyGrain(c, dw, dh);
+}
+
+/* ---------- Painéis de Ajustar: gradiente + desfoque seletivo ---------- */
+var __peSection='adjust';
+function __syncFxPanels(){
+  var gi=$('inGradI'), ga=$('inGradA'), gf=$('inGradF');
+  if(gi){ gi.value=state.gradI||0; $('oGradI').textContent=state.gradI||0; }
+  if(ga){ ga.value=state.gradA; $('oGradA').textContent=(state.gradA)+'°'; }
+  if(gf){ gf.value=state.gradF; $('oGradF').textContent=state.gradF; }
+  var sb=$('inSelBlur'), sf=$('inSelFeather'), rr=$('inRadR'), bs=$('inBrush');
+  if(sb){ sb.value=state.selBlur; $('oSelBlur').textContent=state.selBlur; }
+  if(sf){ sf.value=state.selFeather; $('oSelFeather').textContent=state.selFeather; }
+  if(rr){ rr.value=Math.round(state.radR*100); $('oRadR').textContent=Math.round(state.radR*100)+'%'; }
+  if(bs){ bs.value=state.brushSize; $('oBrush').textContent=state.brushSize+'%'; }
+  document.querySelectorAll('[data-blurmode]').forEach(function(b){ b.classList.toggle('active', b.dataset.blurmode===state.blurMode); });
+  var sel=$('selBlurCtrls'); if(sel) sel.hidden = (state.blurMode==='full');
+  var rsr=$('radialSizeRow'); if(rsr) rsr.hidden = (state.blurMode!=='radial');
+  var bc=$('brushCtrls'); if(bc) bc.hidden = !(state.blurMode==='brush'||state.blurMode==='auto');
+  var inv=$('selInvertBtn');
+  if(inv){ inv.classList.toggle('active', !!state.selInvert); inv.setAttribute('aria-pressed', state.selInvert?'true':'false'); }
+  var kb=$('brushKeepBtn'), eb=$('brushEraseBtn');
+  if(kb) kb.classList.toggle('active', !__brushErase);
+  if(eb) eb.classList.toggle('active', __brushErase);
+  var bp=$('peBlurPanel'); if(bp) bp.hidden = !(window.__peToolId==='inBlur');
+  var gp=$('peGradPanel'); if(gp) gp.hidden = !(window.__peToolId==='inGradI');
+  __drawFxOverlay();
+}
+(function(){
+  var upd=function(){ render(); peRender(); scheduleSavePrefs(); };
+  var armHist=function(){ pePushHistory(); };
+  [['inGradI','gradI'],['inGradA','gradA'],['inGradF','gradF']].forEach(function(pair){
+    var el=$(pair[0]); if(!el) return;
+    var armed=false;
+    el.addEventListener('pointerdown', function(){ if(!armed){ armed=true; armHist(); } });
+    el.addEventListener('input', function(){
+      if(!armed){ armed=true; armHist(); }
+      state[pair[1]]=parseInt(el.value)||0;
+      __syncFxPanels(); upd();
+    });
+    el.addEventListener('change', function(){ armed=false; peCommit(); });
+  });
+  [['inSelBlur','selBlur'],['inSelFeather','selFeather'],['inBrush','brushSize']].forEach(function(pair){
+    var el=$(pair[0]); if(!el) return;
+    var armed=false;
+    el.addEventListener('pointerdown', function(){ if(!armed){ armed=true; armHist(); } });
+    el.addEventListener('input', function(){
+      if(!armed){ armed=true; armHist(); }
+      state[pair[1]]=parseInt(el.value)||0;
+      __syncFxPanels(); upd();
+    });
+    el.addEventListener('change', function(){ armed=false; peCommit(); });
+  });
+  var rr=$('inRadR');
+  if(rr){
+    var armedR=false;
+    rr.addEventListener('pointerdown', function(){ if(!armedR){ armedR=true; armHist(); } });
+    rr.addEventListener('input', function(){
+      if(!armedR){ armedR=true; armHist(); }
+      state.radR=(parseInt(rr.value)||32)/100;
+      __syncFxPanels(); upd();
+    });
+    rr.addEventListener('change', function(){ armedR=false; peCommit(); });
+  }
+  document.querySelectorAll('[data-blurmode]').forEach(function(b){
+    b.addEventListener('click', function(){
+      if(state.blurMode!==b.dataset.blurmode) pePushHistory();
+      state.blurMode=b.dataset.blurmode;
+      if(state.blurMode==='brush'||state.blurMode==='auto') __ensureMask();
+      peCommit(); __syncFxPanels(); upd();
+    });
+  });
+  var inv=$('selInvertBtn');
+  if(inv) inv.addEventListener('click', function(){ pePushHistory(); state.selInvert=!state.selInvert; peCommit(); __syncFxPanels(); upd(); });
+  var kb=$('brushKeepBtn'), eb=$('brushEraseBtn'), cb=$('brushClearBtn');
+  if(kb) kb.addEventListener('click', function(){ __brushErase=false; __syncFxPanels(); });
+  if(eb) eb.addEventListener('click', function(){ __brushErase=true; __syncFxPanels(); });
+  if(cb) cb.addEventListener('click', function(){
+    pePushHistory();
+    var m=__ensureMask(); if(m){ var mc=m.getContext('2d'); mc.fillStyle='#000'; mc.fillRect(0,0,m.width,m.height); __maskHas=false; }
+    peCommit(); upd(); __drawFxOverlay();
+    showToast('Máscara limpa');
+  });
+  var ab=$('samAutoBtn');
+  if(ab) ab.addEventListener('click', function(){ __runSamAuto(); });
+})();
+/* Mostra o painel do desfoque seletivo só com a ferramenta Desfoque ativa. */
+(function(){
+  var origSel=peSelectTool;
+  peSelectTool=function(id){
+    window.__peToolId=id;
+    origSel(id);
+    var bp=$('peBlurPanel'); if(bp) bp.hidden=(id!=='inBlur');
+    /* V39: o painel do gradiente só aparece com a ferramenta Gradiente. */
+    var gp=$('peGradPanel'); if(gp) gp.hidden=(id!=='inGradI');
+  };
+  var origShow=peShowSection;
+  peShowSection=function(name){ __peSection=name; origShow(name); __drawFxOverlay(); };
+  var origRender=peRender;
+  peRender=function(){ origRender(); __drawFxOverlay(); };
+})();
+
+/* ---------- Overlay do palco (círculo radial, linha do gradiente, máscara) ---------- */
+function __drawFxOverlay(){
+  var fx=$('peFxCanvas'), pc=$('peCanvas');
+  if(!fx || !pc || !pc.width) return;
+  if(fx.width!==pc.width) fx.width=pc.width;
+  if(fx.height!==pc.height) fx.height=pc.height;
+  var c=fx.getContext('2d'); if(!c) return;
+  c.clearRect(0,0,fx.width,fx.height);
+  var pe=$('photoEditor');
+  if(!pe || !pe.classList.contains('open') || pe.classList.contains('form-mode')) return;
+  var dw=fx.width, dh=fx.height;
+  if(__peSection==='adjust' && window.__peToolId==='inBlur' && state.blurMode==='radial'){
+    var cx=state.radX*dw, cy=state.radY*dh, r=state.radR*Math.min(dw,dh);
+    c.save();
+    c.strokeStyle='#FF7A00'; c.lineWidth=Math.max(2, dw*0.004);
+    c.beginPath(); c.arc(cx,cy,r,0,Math.PI*2); c.stroke();
+    c.strokeStyle='rgba(255,255,255,.75)'; c.lineWidth=1;
+    c.beginPath(); c.arc(cx,cy,r*(1-((0.15+(state.selFeather/100)*0.85))/2),0,Math.PI*2); c.stroke();
+    c.fillStyle='#FF7A00';
+    c.beginPath(); c.arc(cx,cy,Math.max(3,dw*0.006),0,Math.PI*2); c.fill();
+    c.beginPath(); c.arc(cx+r,cy,Math.max(4,dw*0.009),0,Math.PI*2); c.fill();
+    c.restore();
+  }
+  if(__peSection==='adjust' && window.__peToolId==='inBlur' && (state.blurMode==='brush'||state.blurMode==='auto') && __maskCanvas && __maskHas){
+    c.save();
+    c.globalAlpha=0.32;
+    c.drawImage(__maskCanvas,0,0,dw,dh);
+    c.globalCompositeOperation='source-in';
+    c.fillStyle='#FF7A00'; c.fillRect(0,0,dw,dh);
+    c.restore();
+  }
+  if(__peSection==='adjust' && (state.gradI||0)!==0 && window.__peToolId!=='inBlur'){
+    var ang=(state.gradA||0)*Math.PI/180, ux=Math.cos(ang), uy=Math.sin(ang);
+    var L=(Math.abs(dw*ux)+Math.abs(dh*uy))/2;
+    var px=dw/2+ux*L*(2*(state.gradP!=null?state.gradP:0.5)-1), py=dh/2+uy*L*(2*(state.gradP!=null?state.gradP:0.5)-1);
+    c.save();
+    c.strokeStyle='rgba(255,255,255,.9)'; c.lineWidth=Math.max(1.5, dw*0.003);
+    c.setLineDash([8,6]);
+    c.beginPath(); c.moveTo(px-(-uy)*L, py-(ux)*L); c.lineTo(px+(-uy)*L, py+(ux)*L); c.stroke();
+    c.setLineDash([]);
+    c.fillStyle='#FF7A00';
+    c.beginPath(); c.arc(px,py,Math.max(4,dw*0.009),0,Math.PI*2); c.fill();
+    c.restore();
+  }
+}
+
+/* ---------- Gestos no palco do editor: Recortar / radial / pincel / gradiente ---------- */
+(function(){
+  var box=document.querySelector('.pe-imgbox');
+  if(!box) return;
+  var pts={}, mode=null, lastDist=0, lastX=0, lastY=0, histArmed=false, gridTimer=null;
+  function fxMode(){
+    if(__peSection==='crop') return 'crop';
+    if(__peSection==='adjust'){
+      if(window.__peToolId==='inBlur'){
+        if(state.blurMode==='radial') return 'radial';
+        if(state.blurMode==='brush'||state.blurMode==='auto') return 'brush';
+        return null;
+      }
+      if((state.gradI||0)!==0) return 'grad';
+    }
+    return null;
+  }
+  function fracs(ev){
+    var pc=$('peCanvas'); var r=pc.getBoundingClientRect();
+    return { fx:(ev.clientX-r.left)/Math.max(1,r.width), fy:(ev.clientY-r.top)/Math.max(1,r.height), rw:r.width, rh:r.height };
+  }
+  function showGrid(){
+    var g=$('peGrid3'); if(!g) return;
+    g.classList.add('on');
+    if(gridTimer) clearTimeout(gridTimer);
+    gridTimer=setTimeout(function(){ g.classList.remove('on'); }, 1400);
+  }
+  function paintAt(fx, fy){
+    var m=__ensureMask(); if(!m) return;
+    var mc=m.getContext('2d');
+    var x=fx*m.width, y=fy*m.height;
+    var rad=Math.max(2, (state.brushSize/100)*m.width/2);
+    mc.fillStyle=__brushErase?'#000':'#fff';
+    mc.beginPath(); mc.arc(x,y,rad,0,Math.PI*2); mc.fill();
+    if(paintAt._lx!=null){
+      mc.strokeStyle=__brushErase?'#000':'#fff'; mc.lineWidth=rad*2; mc.lineCap='round'; mc.lineJoin='round';
+      mc.beginPath(); mc.moveTo(paintAt._lx*m.width, paintAt._ly*m.height); mc.lineTo(x,y); mc.stroke();
+    }
+    paintAt._lx=fx; paintAt._ly=fy;
+    __maskHas=true;
+  }
+  box.addEventListener('pointerdown', function(ev){
+    var pe=$('photoEditor');
+    if(!pe || !pe.classList.contains('open') || pe.classList.contains('form-mode')) return;
+    mode=fxMode(); if(!mode) return;
+    pts[ev.pointerId]={x:ev.clientX, y:ev.clientY};
+    if(Object.keys(pts).length===1){
+      lastX=ev.clientX; lastY=ev.clientY;
+      if(!histArmed){ histArmed=true; pePushHistory(); }
+      if(mode==='brush'){ var f=fracs(ev); paintAt._lx=null; paintAt(f.fx, f.fy); render(); peRender(); }
+      if(mode==='radial'){
+        var f2=fracs(ev);
+        var cx=state.radX, cy=state.radY, r=state.radR;
+        var pc=$('peCanvas');
+        var dEdge=Math.abs(Math.hypot((f2.fx-cx)*pc.width,(f2.fy-cy)*pc.height)-r*Math.min(pc.width,pc.height));
+        mode = dEdge<26 ? 'radial-size' : 'radial';
+      }
+    } else if(Object.keys(pts).length===2){
+      var ks=Object.keys(pts);
+      lastDist=Math.hypot(pts[ks[0]].x-pts[ks[1]].x, pts[ks[0]].y-pts[ks[1]].y);
+    }
+    try{ box.setPointerCapture(ev.pointerId); }catch(e){}
+    ev.preventDefault();
+  });
+  box.addEventListener('pointermove', function(ev){
+    if(!mode || !pts[ev.pointerId]) return;
+    pts[ev.pointerId]={x:ev.clientX, y:ev.clientY};
+    var ks=Object.keys(pts);
+    var pc=$('peCanvas'); if(!pc) return;
+    if(ks.length===2){
+      var d=Math.hypot(pts[ks[0]].x-pts[ks[1]].x, pts[ks[0]].y-pts[ks[1]].y);
+      if(lastDist>0){
+        var ratio=d/lastDist;
+        if(mode==='crop'){
+          state.cropZoom=Math.max(1, Math.min(4, (state.cropZoom||1)*ratio));
+          showGrid();
+        } else if(mode==='radial'||mode==='radial-size'){
+          state.radR=Math.max(0.08, Math.min(0.9, state.radR*ratio));
+          var rr=$('inRadR'); if(rr){ rr.value=Math.round(state.radR*100); $('oRadR').textContent=Math.round(state.radR*100)+'%'; }
+        }
+        render(); peRender();
+      }
+      lastDist=d;
+      ev.preventDefault();
+      return;
+    }
+    var dx=ev.clientX-lastX, dy=ev.clientY-lastY;
+    lastX=ev.clientX; lastY=ev.clientY;
+    var rect=pc.getBoundingClientRect();
+    var dxF=dx/Math.max(1,rect.width), dyF=dy/Math.max(1,rect.height);
+    if(mode==='crop'){
+      var W=state.origW, H=state.origH;
+      var cr=__cropRect(W,H);
+      var slackX=W-cr.w, slackY=H-cr.h;
+      if(slackX>0) state.cropOffX=Math.max(-1, Math.min(1, (state.cropOffX||0) - (dxF*cr.w)/(slackX/2) ));
+      if(slackY>0) state.cropOffY=Math.max(-1, Math.min(1, (state.cropOffY||0) - (dyF*cr.h)/(slackY/2) ));
+      showGrid();
+      render(); peRender();
+    } else if(mode==='radial'){
+      var f=fracs(ev);
+      state.radX=Math.max(0, Math.min(1, f.fx));
+      state.radY=Math.max(0, Math.min(1, f.fy));
+      render(); peRender();
+    } else if(mode==='radial-size'){
+      var f3=fracs(ev);
+      var rr2=Math.hypot((f3.fx-state.radX)*rect.width,(f3.fy-state.radY)*rect.height)/Math.min(rect.width,rect.height);
+      state.radR=Math.max(0.08, Math.min(0.9, rr2));
+      var rrEl=$('inRadR'); if(rrEl){ rrEl.value=Math.round(state.radR*100); $('oRadR').textContent=Math.round(state.radR*100)+'%'; }
+      render(); peRender();
+    } else if(mode==='brush'){
+      var f4=fracs(ev); paintAt(f4.fx, f4.fy);
+      render(); peRender();
+    } else if(mode==='grad'){
+      var f5=fracs(ev);
+      var ang=(state.gradA||0)*Math.PI/180, ux=Math.cos(ang), uy=Math.sin(ang);
+      var t=((f5.fx-0.5)*ux*rect.width + (f5.fy-0.5)*uy*rect.height) / Math.max(1,(Math.abs(rect.width*ux)+Math.abs(rect.height*uy))) + 0.5;
+      state.gradP=Math.max(0, Math.min(1, t));
+      render(); peRender();
+    }
+    ev.preventDefault();
+  });
+  function endPt(ev){
+    delete pts[ev.pointerId];
+    if(!Object.keys(pts).length){
+      if(histArmed){ histArmed=false; peCommit(); scheduleSavePrefs(); }
+      mode=null; lastDist=0; paintAt._lx=null;
+    }
+  }
+  box.addEventListener('pointerup', endPt);
+  box.addEventListener('pointercancel', endPt);
+})();
+
+/* ---------- MobileSAM (Auto): modelo no aparelho, foto nunca sai ---------- */
+var __sam={ loading:false, ready:false, enc:null, dec:null, emb:null, embFor:null, status:'' };
+var __SAM_ENC='https://huggingface.co/Xenova/mobile-sam/resolve/main/onnx/encoder_model_quantized.onnx';
+var __SAM_DEC='https://huggingface.co/Xenova/mobile-sam/resolve/main/onnx/decoder_model_quantized.onnx';
+var __ORT_SRC='https://cdn.jsdelivr.net/npm/onnxruntime-web@1.17.1/dist/ort.min.js';
+function __samStatus(msg){
+  __sam.status=msg;
+  var s=$('samStatus'); if(s) s.textContent=msg;
+}
+function __loadScript(src){
+  return new Promise(function(res, rej){
+    var sc=document.createElement('script'); sc.src=src; sc.async=true;
+    sc.onload=function(){ res(); };
+    sc.onerror=function(){ rej(new Error('script')); };
+    document.head.appendChild(sc);
+  });
+}
+async function __fetchModel(url){
+  try{
+    if(window.caches){
+      var cache=await caches.open('lenzframe-sam-v1');
+      var hit=await cache.match(url);
+      if(hit) return await hit.arrayBuffer();
+      var resp=await fetch(url);
+      if(!resp.ok) throw new Error('http '+resp.status);
+      try{ await cache.put(url, resp.clone()); }catch(e){}
+      return await resp.arrayBuffer();
+    }
+  }catch(e){ if(e && /http/.test(e.message)) throw e; }
+  var r2=await fetch(url);
+  if(!r2.ok) throw new Error('http '+r2.status);
+  return await r2.arrayBuffer();
+}
+async function __samLoad(){
+  if(__sam.ready) return true;
+  if(!window.ort){ __samStatus('Baixando o motor de IA…'); await __loadScript(__ORT_SRC); }
+  if(!window.ort) throw new Error('ort');
+  try{ ort.env.wasm.wasmPaths='https://cdn.jsdelivr.net/npm/onnxruntime-web@1.17.1/dist/'; }catch(e){}
+  __samStatus('Baixando o modelo MobileSAM (primeiro uso)…');
+  var encBuf=await __fetchModel(__SAM_ENC);
+  __samStatus('Baixando o decodificador do modelo…');
+  var decBuf=await __fetchModel(__SAM_DEC);
+  __samStatus('Preparando o modelo no aparelho…');
+  __sam.enc=await ort.InferenceSession.create(new Uint8Array(encBuf), { executionProviders:['wasm'] });
+  __sam.dec=await ort.InferenceSession.create(new Uint8Array(decBuf), { executionProviders:['wasm'] });
+  __sam.ready=true;
+  return true;
+}
+function __samPreprocess(){
+  var img=state.img, W=img.naturalWidth, H=img.naturalHeight;
+  var scale=1024/Math.max(W,H);
+  var nw=Math.round(W*scale), nh=Math.round(H*scale);
+  var cv=document.createElement('canvas'); cv.width=1024; cv.height=1024;
+  var cx=cv.getContext('2d'); cx.drawImage(img,0,0,nw,nh);
+  var data=cx.getImageData(0,0,1024,1024).data;
+  var mean=[123.675,116.28,103.53], std=[58.395,57.12,57.375];
+  var input=new Float32Array(3*1024*1024);
+  for(var i=0;i<1024*1024;i++){
+    input[i]=(data[i*4]-mean[0])/std[0];
+    input[1024*1024+i]=(data[i*4+1]-mean[1])/std[1];
+    input[2*1024*1024+i]=(data[i*4+2]-mean[2])/std[2];
+  }
+  return { tensor:new ort.Tensor('float32', input, [1,3,1024,1024]), scale:scale, W:W, H:H };
+}
+function __samDensePE(){
+  var pe=new Float32Array(256*64*64);
+  for(var y=0;y<64;y++) for(var x=0;x<64;x++){
+    for(var k=0;k<128;k++){
+      var fx=Math.pow(10000, -k/128), fy=Math.pow(10000, -k/128);
+      pe[k*4096+y*64+x]=Math.sin((x+0.5)/64*2*Math.PI*fx*6.2831/6.2831*fx*0+ (x/64)*Math.PI*2*fx*0 + (x/64)*2*Math.PI*Math.pow(10000,-k/128));
+      pe[(128+k)*4096+y*64+x]=Math.sin((y/64)*2*Math.PI*Math.pow(10000,-k/128));
+    }
+  }
+  return new ort.Tensor('float32', pe, [1,256,64,64]);
+}
+async function __runSamAuto(){
+  if(__sam.loading) return;
+  if(!state.img){ showToast('Escolha uma foto primeiro'); return; }
+  var btn=$('samAutoBtn'); __sam.loading=true;
+  if(btn){ btn.disabled=true; btn.textContent='✦ Detectando…'; }
+  try{
+    await __samLoad();
+    __samStatus('Analisando a foto no aparelho…');
+    var pre=__samPreprocess();
+    var encFeeds={}; encFeeds[__sam.enc.inputNames[0]]=pre.tensor;
+    var encOut=await __sam.enc.run(encFeeds);
+    var emb=encOut[__sam.enc.outputNames[0]];
+    var posEmb=null;
+    if(__sam.enc.outputNames.length>1) posEmb=encOut[__sam.enc.outputNames[1]];
+    var candPts=[[0.5,0.5],[0.35,0.4],[0.65,0.4],[0.35,0.65],[0.65,0.65]];
+    var union=null, unionW=0, unionH=0, unionCount=0;
+    for(var pi=0;pi<candPts.length;pi++){
+      var px=candPts[pi][0]*pre.W*pre.scale, py=candPts[pi][1]*pre.H*pre.scale;
+      var feeds={};
+      var names=__sam.dec.inputNames;
+      for(var ni=0;ni<names.length;ni++){
+        var nm=names[ni];
+        if(nm==='image_embeddings') feeds[nm]=emb;
+        else if(nm==='image_positional_embeddings') feeds[nm]=posEmb||__samDensePE();
+        else if(nm==='point_coords') feeds[nm]=new ort.Tensor('float32', new Float32Array([px,py]), [1,1,2]);
+        else if(nm==='point_labels') feeds[nm]=new ort.Tensor('float32', new Float32Array([1]), [1,1]);
+        else if(nm==='mask_input') feeds[nm]=new ort.Tensor('float32', new Float32Array(256*256), [1,1,256,256]);
+        else if(nm==='has_mask_input') feeds[nm]=new ort.Tensor('float32', new Float32Array([0]), [1]);
+        else if(nm==='orig_im_size') feeds[nm]=new ort.Tensor('float32', new Float32Array([pre.H, pre.W]), [2]);
+      }
+      var out=await __sam.dec.run(feeds);
+      var masks=out[__sam.dec.outputNames[0]];
+      var ious=__sam.dec.outputNames.length>1?out[__sam.dec.outputNames[1]]:null;
+      if(!masks) continue;
+      var md=masks.data, dims=masks.dims;
+      var mh=dims[dims.length-2], mw=dims[dims.length-1];
+      var nMasks=dims.length===4?dims[1]:1;
+      var best=-1, bestIou=-1;
+      for(var mi=0;mi<nMasks;mi++){
+        var iou=ious?ious.data[mi]:1;
+        if(iou>bestIou){ bestIou=iou; best=mi; }
+      }
+      if(best<0 || bestIou<0.5) continue;
+      var off=best*mw*mh;
+      if(!union){ union=new Uint8Array(mw*mh); unionW=mw; unionH=mh; }
+      if(mw!==unionW || mh!==unionH) continue;
+      for(var q=0;q<mw*mh;q++){ if(md[off+q]>0 && !union[q]){ union[q]=1; unionCount++; } }
+      if(unionCount/(mw*mh)>0.92) break;
+    }
+    if(!union) throw new Error('sem mascara');
+    /* Desenha a máscara encontrada na máscara do pincel, já recortada e
+       girada como a foto aparece no editor, pra refinar à mão. */
+    var full=document.createElement('canvas'); full.width=pre.W; full.height=pre.H;
+    var fx2=full.getContext('2d');
+    var mwU=unionW, mhU=unionH;
+    var tmp=document.createElement('canvas'); tmp.width=mwU; tmp.height=mhU;
+    var tx=tmp.getContext('2d'); var id=tx.createImageData(mwU,mhU);
+    for(var q3=0;q3<union.length;q3++){ var v=union[q3]?255:0; id.data[q3*4]=v; id.data[q3*4+1]=v; id.data[q3*4+2]=v; id.data[q3*4+3]=255; }
+    tx.putImageData(id,0,0);
+    fx2.imageSmoothingEnabled=true; fx2.drawImage(tmp,0,0,pre.W,pre.H);
+    var cr=__cropRect(pre.W, pre.H);
+    var cropped=document.createElement('canvas'); cropped.width=cr.w; cropped.height=cr.h;
+    cropped.getContext('2d').drawImage(full, cr.x, cr.y, cr.w, cr.h, 0, 0, cr.w, cr.h);
+    var rotated=(state.rotation===90||state.rotation===270);
+    var rw=rotated?cr.h:cr.w, rh=rotated?cr.w:cr.h;
+    var rotC=document.createElement('canvas'); rotC.width=rw; rotC.height=rh;
+    var rc=rotC.getContext('2d');
+    rc.translate(rw/2, rh/2); rc.rotate(state.rotation*Math.PI/180); rc.scale(state.flipH?-1:1, state.flipV?-1:1);
+    rc.drawImage(cropped, -cr.w/2, -cr.h/2);
+    __maskCanvas=null;
+    var m=__ensureMask();
+    var mc=m.getContext('2d');
+    mc.fillStyle='#000'; mc.fillRect(0,0,m.width,m.height);
+    mc.drawImage(rotC,0,0,m.width,m.height);
+    __maskHas=true;
+    __samStatus('Assunto detectado no aparelho ✓ Refine com o pincel ou o radial, se precisar.');
+    showToast('Assunto detectado ✓');
+    render(); peRender(); __drawFxOverlay();
+    scheduleSavePrefs();
+  }catch(e){
+    __samStatus('O modelo de IA não ficou disponível neste aparelho agora. Os modos Radial e Pincel continuam funcionando — a foto não saiu do aparelho.');
+  }
+  __sam.loading=false;
+  if(btn){ btn.disabled=false; btn.textContent='✦ Detectar assunto (Auto)'; }
+}
+
+/* ---------- Pinça só onde serve ---------- */
+(function(){
+  function pinchAllowed(t){
+    if(!t || !t.closest) return false;
+    if(t.closest('#pcStage')) return true;               /* recorte da foto de perfil */
+    if(t.closest('.pe-imgbox')) return true;              /* Recortar / ajustes com gesto */
+    return false;
+  }
+  document.addEventListener('gesturestart', function(e){ if(!pinchAllowed(e.target)) e.preventDefault(); }, {passive:false});
+  document.addEventListener('gesturechange', function(e){ if(!pinchAllowed(e.target)) e.preventDefault(); }, {passive:false});
+  document.addEventListener('touchstart', function(e){
+    if(e.touches && e.touches.length>1 && !pinchAllowed(e.target)) e.preventDefault();
+  }, {passive:false});
+  document.addEventListener('wheel', function(e){
+    if(e.ctrlKey) e.preventDefault();
+  }, {passive:false});
+})();
+
+/* ---------- Voltar: confirmação ao sair só na tela inicial ---------- */
+var __curView='home', __navFromPop=false;
+(function(){
+  var origShow=showView;
+  showView=function(name){
+    __curView=name;
+    origShow(name);
+    if(!__navFromPop){
+      try{ history.pushState({lfView:name}, ''); }catch(e){}
+    }
+  };
+  try{
+    history.replaceState({lfView:'home'}, '');
+    history.pushState({lfView:'home'}, '');
+  }catch(e){}
+  function anyOverlayOpen(){
+    var pe=$('photoEditor'); if(pe && pe.classList.contains('open')) return 'pe';
+    var pc=$('profileCropModal'); if(pc && pc.classList.contains('open')) return 'pc';
+    var fs=$('fsModal'); if(fs && fs.classList.contains('open')) return 'fs';
+    var ss=$('saveSheet'); if(ss && ss.classList.contains('open')) return 'ss';
+    var em=$('exitModal'); if(em && em.classList.contains('open')) return 'exit';
+    return null;
+  }
+  window.__handleBack=function(){
+    var ov=anyOverlayOpen();
+    if(ov==='pe'){ closePhotoEditor(); try{ history.pushState({lfView:__curView}, ''); }catch(e){} return; }
+    if(ov==='pc'){ closeProfileCrop(); try{ history.pushState({lfView:__curView}, ''); }catch(e){} return; }
+    if(ov==='fs'){ closeFullscreen(); try{ history.pushState({lfView:__curView}, ''); }catch(e){} return; }
+    if(ov==='ss'){ closeSaveSheet(); try{ history.pushState({lfView:__curView}, ''); }catch(e){} return; }
+    if(ov==='exit'){ cancelExit(); return; }
+    if(__curView!=='home'){
+      __navFromPop=true; showView('home'); __navFromPop=false;
+      try{ history.pushState({lfView:'home'}, ''); }catch(e){}
+      return;
+    }
+    /* Na tela inicial, sem nada aberto: é aqui que o app fecharia. */
+    var em2=$('exitModal'); if(em2) em2.classList.add('open');
+    try{ history.pushState({lfView:'home'}, ''); }catch(e){}
+  };
+  window.addEventListener('popstate', function(){ window.__handleBack(); });
+  document.addEventListener('backbutton', function(e){ if(e && e.preventDefault) e.preventDefault(); window.__handleBack(); }, false);
+  try{
+    if(window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App && window.Capacitor.Plugins.App.addListener){
+      window.Capacitor.Plugins.App.addListener('backButton', function(){ window.__handleBack(); });
+    }
+  }catch(e){}
+})();
+function cancelExit(){
+  var em=$('exitModal'); if(em) em.classList.remove('open');
+}
+function confirmExit(){
+  cancelExit();
+  try{
+    if(window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App && window.Capacitor.Plugins.App.exitApp){
+      window.Capacitor.Plugins.App.exitApp(); return;
+    }
+  }catch(e){}
+  var names=['AndroidBridge','AndroidShare','Android','EXIFNative','NativeBridge'];
+  for(var i=0;i<names.length;i++){
+    var b=window[names[i]];
+    if(b && typeof b==='object'){
+      var fns=['exitApp','closeApp','finish','close'];
+      for(var j=0;j<fns.length;j++){
+        if(typeof b[fns[j]]==='function'){ try{ b[fns[j]](); return; }catch(e){} }
+      }
+    }
+  }
+  try{ window.close(); }catch(e){}
+  setTimeout(function(){
+    try{ history.back(); }catch(e){}
+    showToast('Para fechar, use o botão Home do aparelho');
+  }, 350);
+}
+/* Foto nova: máscara e posição do corte são da foto anterior. */
+(function(){
+  var origLoad=loadFile;
+  loadFile=async function(file){
+    __maskCanvas=null; __maskHas=false;
+    state.cropOffX=0; state.cropOffY=0; state.cropZoom=1;
+    return origLoad(file);
+  };
+  __syncFxPanels();
+})();
 </script>
 </body>
 </html>
