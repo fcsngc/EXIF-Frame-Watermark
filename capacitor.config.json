@@ -1,6 +1,6 @@
 {
   "appId": "com.flavio.exifframe",
-  "appName": "EXIF Frame",
+  "appName": "LenzFrame",
   "webDir": "www",
   "backgroundColor": "#121110",
   "android": {

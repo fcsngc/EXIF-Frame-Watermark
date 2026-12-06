@@ -9,11 +9,11 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="EXIF Frame">
+<meta name="apple-mobile-web-app-title" content="LenzFrame">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
-<title>EXIF Frame & Watermark</title>
+<title>LenzFrame</title>
 <link rel="stylesheet" href="fonts.css">
 <script>
 window.__APP_ERRORS=[];window.__EXIFR_FAILED=false;
@@ -562,7 +562,7 @@ html,body{overflow-x:clip;max-width:100%}
 <!-- SPLASH -->
 <div class="splash" id="splash" aria-hidden="true">
   <div class="splash-mark">f/</div>
-  <h1>EXIF <em>Frame</em></h1>
+  <h1>Lenz<em>Frame</em></h1>
   <p>Moldura • Edição • Marca d'água</p>
   <div class="splash-bar"><i></i></div>
   <small>@FLAVIO_PHOTOS X • STUDIO</small>
@@ -570,7 +570,7 @@ html,body{overflow-x:clip;max-width:100%}
 
 <div class="crash-bar" id="crashBar" role="alert"></div>
 <header class="topbar">
-  <div class="brand"><div class="brand-mark">f/</div><div><b>EXIF Frame</b><span>@flavio_photosx</span></div></div>
+  <div class="brand"><div class="brand-mark">f/</div><div><b>LenzFrame</b><span>@flavio_photosx</span></div></div>
 </header>
 
 <div class="layout">
@@ -2270,13 +2270,13 @@ async function nativeSaveOrShare(blob, name, fmt, mode){
       if(mode==='share' && cap.Share){
         var uri=written && written.uri ? written.uri : null;
         if(!uri && cap.Filesystem.getUri){ var gu=await cap.Filesystem.getUri({ path: name, directory: dir }); uri=gu && gu.uri; }
-        if(uri){ await cap.Share.share({ title:'EXIF Frame', text:'Foto com moldura EXIF — @flavio_photosx', files:[uri] }); return true; }
+        if(uri){ await cap.Share.share({ title:'LenzFrame', text:'Foto com moldura EXIF — @flavio_photosx', files:[uri] }); return true; }
       }
       return mode==='download';
     }catch(e){ /* cai pras estratégias web */ }
   }
   if(cap && cap.Share && mode==='share' && b64){
-    try{ await cap.Share.share({ title:'EXIF Frame', text:'Foto com moldura EXIF — @flavio_photosx', url:'data:'+fmt+';base64,'+b64 }); return true; }catch(e){}
+    try{ await cap.Share.share({ title:'LenzFrame', text:'Foto com moldura EXIF — @flavio_photosx', url:'data:'+fmt+';base64,'+b64 }); return true; }catch(e){}
   }
   return false;
 }
@@ -2285,7 +2285,7 @@ async function webShareFile(blob, name, fmt){
     if(!navigator.share || !navigator.canShare) return false;
     var file=new File([blob], name, {type: fmt});
     if(!navigator.canShare({files:[file]})) return false;
-    await navigator.share({files:[file], title:'EXIF Frame', text:'Foto com moldura EXIF — @flavio_photosx'});
+    await navigator.share({files:[file], title:'LenzFrame', text:'Foto com moldura EXIF — @flavio_photosx'});
     return true;
   }catch(e){
     if(e && e.name==='AbortError') return true; // usuário fechou a folha de compartilhar

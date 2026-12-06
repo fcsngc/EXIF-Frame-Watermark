@@ -9,11 +9,11 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="EXIF Frame">
-<link rel="manifest" href="data:application/octet-stream;base64,eyJiYWNrZ3JvdW5kX2NvbG9yIjoiIzEyMTExMCIsImNhdGVnb3JpZXMiOlsicGhvdG9ncmFwaHkiLCJ1dGlsaXRpZXMiXSwiZGVzY3JpcHRpb24iOiJNb2xkdXJhIGNvbSBFWElGLCBtYXJjYSBkJ8OhZ3VhIGUgZWRpw6fDo28gZGUgZm90byDigJQgcGFyYSBAZmxhdmlvX3Bob3Rvc3guIENvbXBhdMOtdmVsIGNvbSBBbmRyb2lkIDggYSAxNiwgQVJNNjQgZSBBUk0gMzIgYml0cy4iLCJkaXNwbGF5Ijoic3RhbmRhbG9uZSIsImRpc3BsYXlfb3ZlcnJpZGUiOlsic3RhbmRhbG9uZSIsIm1pbmltYWwtdWkiXSwiaWNvbnMiOlt7InB1cnBvc2UiOiJhbnkiLCJzaXplcyI6IjE5MngxOTIiLCJzcmMiOiJpY29uLTE5Mi5wbmciLCJ0eXBlIjoiaW1hZ2UvcG5nIn0seyJwdXJwb3NlIjoibWFza2FibGUiLCJzaXplcyI6IjE5MngxOTIiLCJzcmMiOiJpY29uLTE5Mi5wbmciLCJ0eXBlIjoiaW1hZ2UvcG5nIn0seyJwdXJwb3NlIjoiYW55Iiwic2l6ZXMiOiI1MTJ4NTEyIiwic3JjIjoiaWNvbi01MTIucG5nIiwidHlwZSI6ImltYWdlL3BuZyJ9LHsicHVycG9zZSI6Im1hc2thYmxlIiwic2l6ZXMiOiI1MTJ4NTEyIiwic3JjIjoiaWNvbi01MTIucG5nIiwidHlwZSI6ImltYWdlL3BuZyJ9LHsic2l6ZXMiOiIxODB4MTgwIiwic3JjIjoiaWNvbi0xODAucG5nIiwidHlwZSI6ImltYWdlL3BuZyJ9XSwiaWQiOiIuLz9zb3VyY2U9cHdhIiwibGFuZyI6InB0LUJSIiwibmFtZSI6IkVYSUYgRnJhbWUgJiBXYXRlcm1hcmsiLCJvcmllbnRhdGlvbiI6InBvcnRyYWl0IiwicHJlZmVyX3JlbGF0ZWRfYXBwbGljYXRpb25zIjpmYWxzZSwic2NvcGUiOiIuLi8iLCJzaG9ydF9uYW1lIjoiRVhJRiBGcmFtZSIsInN0YXJ0X3VybCI6Ii4uL2luZGV4Lmh0bWw/c291cmNlPXB3YSIsInRoZW1lX2NvbG9yIjoiIzFhMTcxNCJ9">
+<meta name="apple-mobile-web-app-title" content="LenzFrame">
+<link rel="manifest" href="data:application/octet-stream;base64,eyJiYWNrZ3JvdW5kX2NvbG9yIjoiIzEyMTExMCIsImNhdGVnb3JpZXMiOlsicGhvdG9ncmFwaHkiLCJ1dGlsaXRpZXMiXSwiZGVzY3JpcHRpb24iOiJNb2xkdXJhIGNvbSBFWElGLCBtYXJjYSBkJ8OhZ3VhIGUgZWRpw6fDo28gZGUgZm90byDigJQgcGFyYSBAZmxhdmlvX3Bob3Rvc3guIENvbXBhdMOtdmVsIGNvbSBBbmRyb2lkIDggYSAxNiwgQVJNNjQgZSBBUk0gMzIgYml0cy4iLCJkaXNwbGF5Ijoic3RhbmRhbG9uZSIsImRpc3BsYXlfb3ZlcnJpZGUiOlsic3RhbmRhbG9uZSIsIm1pbmltYWwtdWkiXSwiaWNvbnMiOlt7InB1cnBvc2UiOiJhbnkiLCJzaXplcyI6IjE5MngxOTIiLCJzcmMiOiJpY29uLTE5Mi5wbmciLCJ0eXBlIjoiaW1hZ2UvcG5nIn0seyJwdXJwb3NlIjoibWFza2FibGUiLCJzaXplcyI6IjE5MngxOTIiLCJzcmMiOiJpY29uLTE5Mi5wbmciLCJ0eXBlIjoiaW1hZ2UvcG5nIn0seyJwdXJwb3NlIjoiYW55Iiwic2l6ZXMiOiI1MTJ4NTEyIiwic3JjIjoiaWNvbi01MTIucG5nIiwidHlwZSI6ImltYWdlL3BuZyJ9LHsicHVycG9zZSI6Im1hc2thYmxlIiwic2l6ZXMiOiI1MTJ4NTEyIiwic3JjIjoiaWNvbi01MTIucG5nIiwidHlwZSI6ImltYWdlL3BuZyJ9LHsic2l6ZXMiOiIxODB4MTgwIiwic3JjIjoiaWNvbi0xODAucG5nIiwidHlwZSI6ImltYWdlL3BuZyJ9XSwiaWQiOiIuLz9zb3VyY2U9cHdhIiwibGFuZyI6InB0LUJSIiwibmFtZSI6IkxlbnpGcmFtZSIsIm9yaWVudGF0aW9uIjoicG9ydHJhaXQiLCJwcmVmZXJfcmVsYXRlZF9hcHBsaWNhdGlvbnMiOmZhbHNlLCJzY29wZSI6Ii4uLyIsInNob3J0X25hbWUiOiJMZW56RnJhbWUiLCJzdGFydF91cmwiOiIuLi9pbmRleC5odG1sP3NvdXJjZT1wd2EiLCJ0aGVtZV9jb2xvciI6IiMxYTE3MTQifQ==">
 <link rel="apple-touch-icon" href="data:image/png;base64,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">
 <link rel="icon" type="image/png" sizes="192x192" href="data:image/png;base64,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">
-<title>EXIF Frame & Watermark</title>
+<title>LenzFrame</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <script>
@@ -563,7 +563,7 @@ html,body{overflow-x:clip;max-width:100%}
 <!-- SPLASH -->
 <div class="splash" id="splash" aria-hidden="true">
   <div class="splash-mark">f/</div>
-  <h1>EXIF <em>Frame</em></h1>
+  <h1>Lenz<em>Frame</em></h1>
   <p>Moldura • Edição • Marca d'água</p>
   <div class="splash-bar"><i></i></div>
   <small>@FLAVIO_PHOTOS X • STUDIO</small>
@@ -571,7 +571,7 @@ html,body{overflow-x:clip;max-width:100%}
 
 <div class="crash-bar" id="crashBar" role="alert"></div>
 <header class="topbar">
-  <div class="brand"><div class="brand-mark">f/</div><div><b>EXIF Frame</b><span>@flavio_photosx</span></div></div>
+  <div class="brand"><div class="brand-mark">f/</div><div><b>LenzFrame</b><span>@flavio_photosx</span></div></div>
 </header>
 
 <div class="layout">
@@ -2195,13 +2195,13 @@ async function nativeSaveOrShare(blob, name, fmt, mode){
       if(mode==='share' && cap.Share){
         var uri=written && written.uri ? written.uri : null;
         if(!uri && cap.Filesystem.getUri){ var gu=await cap.Filesystem.getUri({ path: name, directory: dir }); uri=gu && gu.uri; }
-        if(uri){ await cap.Share.share({ title:'EXIF Frame', text:'Foto com moldura EXIF — @flavio_photosx', files:[uri] }); return true; }
+        if(uri){ await cap.Share.share({ title:'LenzFrame', text:'Foto com moldura EXIF — @flavio_photosx', files:[uri] }); return true; }
       }
       return mode==='download';
     }catch(e){ /* cai pras estratégias web */ }
   }
   if(cap && cap.Share && mode==='share' && b64){
-    try{ await cap.Share.share({ title:'EXIF Frame', text:'Foto com moldura EXIF — @flavio_photosx', url:'data:'+fmt+';base64,'+b64 }); return true; }catch(e){}
+    try{ await cap.Share.share({ title:'LenzFrame', text:'Foto com moldura EXIF — @flavio_photosx', url:'data:'+fmt+';base64,'+b64 }); return true; }catch(e){}
   }
   return false;
 }
@@ -2210,7 +2210,7 @@ async function webShareFile(blob, name, fmt){
     if(!navigator.share || !navigator.canShare) return false;
     var file=new File([blob], name, {type: fmt});
     if(!navigator.canShare({files:[file]})) return false;
-    await navigator.share({files:[file], title:'EXIF Frame', text:'Foto com moldura EXIF — @flavio_photosx'});
+    await navigator.share({files:[file], title:'LenzFrame', text:'Foto com moldura EXIF — @flavio_photosx'});
     return true;
   }catch(e){
     if(e && e.name==='AbortError') return true; // usuário fechou a folha de compartilhar

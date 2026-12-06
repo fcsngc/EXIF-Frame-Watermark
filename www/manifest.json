@@ -1,6 +1,6 @@
 {
-  "name": "EXIF Frame & Watermark",
-  "short_name": "EXIF Frame",
+  "name": "LenzFrame",
+  "short_name": "LenzFrame",
   "description": "Moldura com EXIF, marca d'água e edição de foto — app para o celular de @flavio_photosx",
   "lang": "pt-BR",
   "start_url": ".",
@@ -10,8 +10,22 @@
   "background_color": "#121110",
   "theme_color": "#1a1714",
   "icons": [
-    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable"},
-    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"},
-    {"src": "icon-180.png", "sizes": "180x180", "type": "image/png"}
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon-180.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    }
   ]
 }

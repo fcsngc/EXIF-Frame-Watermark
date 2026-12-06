@@ -1,6 +1,7 @@
-# EXIF Frame & Watermark
+# LenzFrame
 
-App de moldura EXIF e marca d'água para fotos, do @flavio_photosx.
+App de moldura EXIF e marca d'água para fotos, do @flavio_photosx
+(antes chamado "EXIF Frame & Watermark").
 
 Envie uma foto e o app lê os metadados EXIF automaticamente (câmera, lente,
 abertura, velocidade, ISO, distância focal e data), monta uma moldura em
@@ -26,9 +27,24 @@ d'água e EXIF fixo padrão. O download usa ponte nativa no Android
 (salva na galeria) e o compartilhar abre a folha de compartilhar do
 sistema.
 
-Versão atual: **1.7 (versionCode 8, web v35)** — pacote `com.flavio.exifframe`,
+Versão atual: **1.7 (versionCode 9, web v36)** — pacote `com.flavio.exifframe`,
 `minSdk 26` (Android 8.0), `targetSdk 36` (Android 16), ABIs
 `arm64-v8a`, `armeabi-v7a`, `x86_64` e `x86`, com alinhamento de 16 KB.
+
+## O que mudou desde a v35 (1.7)
+
+- **Renomeado para LenzFrame (web v36):** o aplicativo passou a se
+  chamar "LenzFrame" em todos os lugares visíveis — título da página,
+  splash (mantendo o destaque laranja em "Frame"), cabeçalho, manifesto
+  PWA (`name` e `short_name`), rótulo do app no Android e título usado
+  ao compartilhar uma foto. Nenhuma mudança funcional: as 15 molduras,
+  a leitura EXIF, a exportação em qualidade máxima, os favoritos, os
+  logos, o Perfil e os interruptores de data e localização seguem iguais.
+  O nome do pacote continua `com.flavio.exifframe` (o app instala por
+  cima das versões anteriores, sem desinstalar) e o nome deste
+  repositório continua `EXIF-Frame-Watermark`. O `versionName` continua
+  1.7; só o `versionCode` subiu, para 9. Uma busca na web confirmou que
+  não existe outro aplicativo chamado "LenzFrame".
 
 ## O que mudou desde a v24 (1.6)
 
