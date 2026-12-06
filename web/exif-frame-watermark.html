@@ -567,7 +567,7 @@ html,body{overflow-x:clip;max-width:100%}
 .pe.form-mode .pe-imgbox{flex:0 0 auto}
 .pe.form-mode .pe-imgbox canvas{max-width:100%;object-fit:contain}
 /* ===== V37: pinça só onde serve, Recortar com arrastar/pinça, Granulado,
-   Gradiente linear, Desfoque seletivo e confirmação ao sair ===== */
+   Gradiente linear e confirmação ao sair ===== */
 /* Sem zoom de pinça na interface: os gestos de dois dedos só têm efeito
    dentro do Recortar e do recorte da foto de perfil (touch-action:none
    nesses palcos, com tratamento próprio); no resto, manipulation. */
@@ -871,7 +871,7 @@ html,body{overflow-x:clip;max-width:100%}
       </div>
     </div>
 
-    <div class="pf-version">Versão 1.8</div>
+    <div class="pf-version">Versão 1.9.3</div>
   </section>
 </div>
 
@@ -910,7 +910,6 @@ html,body{overflow-x:clip;max-width:100%}
         <div class="fx-panel-title">Desfoque seletivo <span>— fundo desfocado, assunto nítido</span></div>
         <div class="fx-modes" role="group" aria-label="Modo do desfoque">
           <button type="button" class="fx-mode active" data-blurmode="full">Total</button>
-          <button type="button" class="fx-mode" data-blurmode="auto" id="blurModeAuto">Auto · IA</button>
           <button type="button" class="fx-mode" data-blurmode="radial">Radial</button>
           <button type="button" class="fx-mode" data-blurmode="brush">Pincel</button>
         </div>
@@ -928,9 +927,8 @@ html,body{overflow-x:clip;max-width:100%}
           </div>
           <div class="fx-modes" style="margin-top:8px">
             <button type="button" class="fx-mode" id="selInvertBtn" aria-pressed="false">⇄ Inverter</button>
-            <button type="button" class="fx-mode" id="samAutoBtn">✦ Detectar assunto (Auto)</button>
           </div>
-          <p class="fx-status" id="samStatus">No modo Auto, o modelo MobileSAM roda no aparelho e cria a máscara sozinho. Ele é baixado no primeiro uso e fica guardado pra funcionar offline. A foto nunca sai do aparelho.</p>
+          <p class="fx-status">Radial: arraste na foto pra mover o círculo que fica nítido e ajuste o tamanho dele. Pincel: pinte a área que deve ficar nítida — o resto da foto recebe o desfoque.</p>
         </div>
       </div>
       <div class="fx-panel" id="peGradPanel" hidden>
@@ -2692,7 +2690,7 @@ function peApplySnapshot(s){
   if($('inGrain') && s.grain!=null) $('inGrain').value=s.grain;
   if(s.cropOffX!=null){ state.cropOffX=s.cropOffX; state.cropOffY=s.cropOffY||0; state.cropZoom=s.cropZoom||1; }
   if(s.gradI!=null){ state.gradI=s.gradI; state.gradA=s.gradA; state.gradF=s.gradF; state.gradP=s.gradP; }
-  if(s.blurMode){ state.blurMode=s.blurMode; state.selBlur=s.selBlur; state.selFeather=s.selFeather; state.selInvert=!!s.selInvert; state.radX=s.radX; state.radY=s.radY; state.radR=s.radR; state.brushSize=s.brushSize; if(window.__restoreMask) __restoreMask(s.maskCopy); if(window.__syncFxPanels) __syncFxPanels(); }
+  if(s.blurMode){ state.blurMode=(s.blurMode==='radial'||s.blurMode==='brush')?s.blurMode:'full'; state.selBlur=s.selBlur; state.selFeather=s.selFeather; state.selInvert=!!s.selInvert; state.radX=s.radX; state.radY=s.radY; state.radR=s.radR; state.brushSize=s.brushSize; if(window.__restoreMask) __restoreMask(s.maskCopy); if(window.__syncFxPanels) __syncFxPanels(); }
   state.filterPreset=s.filterPreset; state.filterTC=s.filterTC?JSON.parse(JSON.stringify(s.filterTC)):{};
   state.crop=s.crop; state.rotation=s.rotation; state.fineRot=s.fineRot||0; state.flipH=s.flipH; state.flipV=s.flipV;
   updateOutputs(); peSyncUI(); peBuildStyles(); render(); peRender(); scheduleSavePrefs();
@@ -3283,7 +3281,7 @@ function loadPrefs(){
       if(typeof st.exifUnderline==='boolean') state.exifUnderline=st.exifUnderline;
       if(typeof st.cropOffX==='number'){ state.cropOffX=st.cropOffX; state.cropOffY=st.cropOffY||0; state.cropZoom=st.cropZoom||1; }
       if(typeof st.gradI==='number'){ state.gradI=st.gradI; state.gradA=st.gradA; state.gradF=st.gradF; state.gradP=st.gradP; }
-      if(st.blurMode){ state.blurMode=st.blurMode; state.selBlur=st.selBlur; state.selFeather=st.selFeather; state.selInvert=!!st.selInvert; state.radX=st.radX; state.radY=st.radY; state.radR=st.radR; state.brushSize=st.brushSize; }
+      if(st.blurMode){ state.blurMode=(st.blurMode==='radial'||st.blurMode==='brush')?st.blurMode:'full'; state.selBlur=st.selBlur; state.selFeather=st.selFeather; state.selInvert=!!st.selInvert; state.radX=st.radX; state.radY=st.radY; state.radR=st.radR; state.brushSize=st.brushSize; }
       try{ if(window.__syncFxPanels) __syncFxPanels(); }catch(e){}
       try{ syncExifFontUI(); }catch(e){}
       if(st.frameBg==='white'||st.frameBg==='black'||st.frameBg==='blur') state.frameBg=st.frameBg;
@@ -3444,8 +3442,9 @@ loadPrefs();
    2) Confirmação ao sair pela tela inicial (botão e gesto de voltar).
    3) Recortar: retângulo fixo, foto se move por baixo (arrastar + pinça),
       Centralizar e grade dos terços enquanto ajusta.
-   4) Granulado, 5) Gradiente linear, 6) Desfoque seletivo (Auto com
-      MobileSAM no aparelho + Radial + Pincel). */
+   4) Granulado, 5) Gradiente linear, 6) Desfoque seletivo manual
+      (Radial + Pincel). V59: o modo Auto por IA foi retirado — ficam
+      só os modos manuais do Desfoque. */
 
 /* ---------- Recorte: janela de corte com posição e zoom ---------- */
 function __cropRect(W, H){
@@ -3481,7 +3480,7 @@ function __resetFxState(){
   __syncFxPanels();
 }
 
-/* ---------- Máscara do desfoque seletivo (pincel / Auto) ---------- */
+/* ---------- Máscara do desfoque seletivo (pincel) ---------- */
 var __maskCanvas=null, __maskHas=false, __brushErase=false;
 function __ensureMask(){
   if(__maskCanvas) return __maskCanvas;
@@ -3536,7 +3535,7 @@ function __sharpMaskCanvas(dw, dh){
     mc.fillStyle=g; mc.fillRect(0,0,dw,dh);
     return m;
   }
-  if((state.blurMode==='brush'||state.blurMode==='auto') && __maskCanvas && __maskHas){
+  if(state.blurMode==='brush' && __maskCanvas && __maskHas){
     mc.drawImage(__maskCanvas,0,0,dw,dh);
     return m;
   }
@@ -3634,7 +3633,7 @@ function __syncFxPanels(){
   document.querySelectorAll('[data-blurmode]').forEach(function(b){ b.classList.toggle('active', b.dataset.blurmode===state.blurMode); });
   var sel=$('selBlurCtrls'); if(sel) sel.hidden = (state.blurMode==='full');
   var rsr=$('radialSizeRow'); if(rsr) rsr.hidden = (state.blurMode!=='radial');
-  var bc=$('brushCtrls'); if(bc) bc.hidden = !(state.blurMode==='brush'||state.blurMode==='auto');
+  var bc=$('brushCtrls'); if(bc) bc.hidden = (state.blurMode!=='brush');
   var inv=$('selInvertBtn');
   if(inv){ inv.classList.toggle('active', !!state.selInvert); inv.setAttribute('aria-pressed', state.selInvert?'true':'false'); }
   var kb=$('brushKeepBtn'), eb=$('brushEraseBtn');
@@ -3684,7 +3683,7 @@ function __syncFxPanels(){
     b.addEventListener('click', function(){
       if(state.blurMode!==b.dataset.blurmode) pePushHistory();
       state.blurMode=b.dataset.blurmode;
-      if(state.blurMode==='brush'||state.blurMode==='auto') __ensureMask();
+      if(state.blurMode==='brush') __ensureMask();
       peCommit(); __syncFxPanels(); upd();
     });
   });
@@ -3699,8 +3698,6 @@ function __syncFxPanels(){
     peCommit(); upd(); __drawFxOverlay();
     showToast('Máscara limpa');
   });
-  var ab=$('samAutoBtn');
-  if(ab) ab.addEventListener('click', function(){ __runSamAuto(); });
 })();
 /* Mostra o painel do desfoque seletivo só com a ferramenta Desfoque ativa. */
 (function(){
@@ -3741,7 +3738,7 @@ function __drawFxOverlay(){
     c.beginPath(); c.arc(cx+r,cy,Math.max(4,dw*0.009),0,Math.PI*2); c.fill();
     c.restore();
   }
-  if(__peSection==='adjust' && window.__peToolId==='inBlur' && (state.blurMode==='brush'||state.blurMode==='auto') && __maskCanvas && __maskHas){
+  if(__peSection==='adjust' && window.__peToolId==='inBlur' && state.blurMode==='brush' && __maskCanvas && __maskHas){
     c.save();
     c.globalAlpha=0.32;
     c.drawImage(__maskCanvas,0,0,dw,dh);
@@ -3774,7 +3771,7 @@ function __drawFxOverlay(){
     if(__peSection==='adjust'){
       if(window.__peToolId==='inBlur'){
         if(state.blurMode==='radial') return 'radial';
-        if(state.blurMode==='brush'||state.blurMode==='auto') return 'brush';
+        if(state.blurMode==='brush') return 'brush';
         return null;
       }
       if((state.gradI||0)!==0) return 'grad';
@@ -3796,12 +3793,18 @@ function __drawFxOverlay(){
     var mc=m.getContext('2d');
     var x=fx*m.width, y=fy*m.height;
     var rad=Math.max(2, (state.brushSize/100)*m.width/2);
-    mc.fillStyle=__brushErase?'#000':'#fff';
+    /* A máscara do pincel é um matte ALFA (branco com alfa = força do
+       assunto) — é o alfa que o 'destination-out' do desfoque lê, com
+       transição gradual. "Desfocar" apaga alfa (destination-out);
+       "Manter nítido" pinta branco opaco. */
+    if(__brushErase){ mc.globalCompositeOperation='destination-out'; mc.fillStyle='#fff'; mc.strokeStyle='#fff'; }
+    else{ mc.globalCompositeOperation='source-over'; mc.fillStyle='#fff'; mc.strokeStyle='#fff'; }
     mc.beginPath(); mc.arc(x,y,rad,0,Math.PI*2); mc.fill();
     if(paintAt._lx!=null){
-      mc.strokeStyle=__brushErase?'#000':'#fff'; mc.lineWidth=rad*2; mc.lineCap='round'; mc.lineJoin='round';
+      mc.lineWidth=rad*2; mc.lineCap='round'; mc.lineJoin='round';
       mc.beginPath(); mc.moveTo(paintAt._lx*m.width, paintAt._ly*m.height); mc.lineTo(x,y); mc.stroke();
     }
+    mc.globalCompositeOperation='source-over';
     paintAt._lx=fx; paintAt._ly=fy;
     __maskHas=true;
   }
@@ -3896,167 +3899,6 @@ function __drawFxOverlay(){
   box.addEventListener('pointercancel', endPt);
 })();
 
-/* ---------- MobileSAM (Auto): modelo no aparelho, foto nunca sai ---------- */
-var __sam={ loading:false, ready:false, enc:null, dec:null, emb:null, embFor:null, status:'' };
-var __SAM_ENC='https://huggingface.co/Xenova/mobile-sam/resolve/main/onnx/encoder_model_quantized.onnx';
-var __SAM_DEC='https://huggingface.co/Xenova/mobile-sam/resolve/main/onnx/decoder_model_quantized.onnx';
-var __ORT_SRC='https://cdn.jsdelivr.net/npm/onnxruntime-web@1.17.1/dist/ort.min.js';
-function __samStatus(msg){
-  __sam.status=msg;
-  var s=$('samStatus'); if(s) s.textContent=msg;
-}
-function __loadScript(src){
-  return new Promise(function(res, rej){
-    var sc=document.createElement('script'); sc.src=src; sc.async=true;
-    sc.onload=function(){ res(); };
-    sc.onerror=function(){ rej(new Error('script')); };
-    document.head.appendChild(sc);
-  });
-}
-async function __fetchModel(url){
-  try{
-    if(window.caches){
-      var cache=await caches.open('lenzframe-sam-v1');
-      var hit=await cache.match(url);
-      if(hit) return await hit.arrayBuffer();
-      var resp=await fetch(url);
-      if(!resp.ok) throw new Error('http '+resp.status);
-      try{ await cache.put(url, resp.clone()); }catch(e){}
-      return await resp.arrayBuffer();
-    }
-  }catch(e){ if(e && /http/.test(e.message)) throw e; }
-  var r2=await fetch(url);
-  if(!r2.ok) throw new Error('http '+r2.status);
-  return await r2.arrayBuffer();
-}
-async function __samLoad(){
-  if(__sam.ready) return true;
-  if(!window.ort){ __samStatus('Baixando o motor de IA…'); await __loadScript(__ORT_SRC); }
-  if(!window.ort) throw new Error('ort');
-  try{ ort.env.wasm.wasmPaths='https://cdn.jsdelivr.net/npm/onnxruntime-web@1.17.1/dist/'; }catch(e){}
-  __samStatus('Baixando o modelo MobileSAM (primeiro uso)…');
-  var encBuf=await __fetchModel(__SAM_ENC);
-  __samStatus('Baixando o decodificador do modelo…');
-  var decBuf=await __fetchModel(__SAM_DEC);
-  __samStatus('Preparando o modelo no aparelho…');
-  __sam.enc=await ort.InferenceSession.create(new Uint8Array(encBuf), { executionProviders:['wasm'] });
-  __sam.dec=await ort.InferenceSession.create(new Uint8Array(decBuf), { executionProviders:['wasm'] });
-  __sam.ready=true;
-  return true;
-}
-function __samPreprocess(){
-  var img=state.img, W=img.naturalWidth, H=img.naturalHeight;
-  var scale=1024/Math.max(W,H);
-  var nw=Math.round(W*scale), nh=Math.round(H*scale);
-  var cv=document.createElement('canvas'); cv.width=1024; cv.height=1024;
-  var cx=cv.getContext('2d'); cx.drawImage(img,0,0,nw,nh);
-  var data=cx.getImageData(0,0,1024,1024).data;
-  var mean=[123.675,116.28,103.53], std=[58.395,57.12,57.375];
-  var input=new Float32Array(3*1024*1024);
-  for(var i=0;i<1024*1024;i++){
-    input[i]=(data[i*4]-mean[0])/std[0];
-    input[1024*1024+i]=(data[i*4+1]-mean[1])/std[1];
-    input[2*1024*1024+i]=(data[i*4+2]-mean[2])/std[2];
-  }
-  return { tensor:new ort.Tensor('float32', input, [1,3,1024,1024]), scale:scale, W:W, H:H };
-}
-function __samDensePE(){
-  var pe=new Float32Array(256*64*64);
-  for(var y=0;y<64;y++) for(var x=0;x<64;x++){
-    for(var k=0;k<128;k++){
-      var fx=Math.pow(10000, -k/128), fy=Math.pow(10000, -k/128);
-      pe[k*4096+y*64+x]=Math.sin((x+0.5)/64*2*Math.PI*fx*6.2831/6.2831*fx*0+ (x/64)*Math.PI*2*fx*0 + (x/64)*2*Math.PI*Math.pow(10000,-k/128));
-      pe[(128+k)*4096+y*64+x]=Math.sin((y/64)*2*Math.PI*Math.pow(10000,-k/128));
-    }
-  }
-  return new ort.Tensor('float32', pe, [1,256,64,64]);
-}
-async function __runSamAuto(){
-  if(__sam.loading) return;
-  if(!state.img){ showToast('Escolha uma foto primeiro'); return; }
-  var btn=$('samAutoBtn'); __sam.loading=true;
-  if(btn){ btn.disabled=true; btn.textContent='✦ Detectando…'; }
-  try{
-    await __samLoad();
-    __samStatus('Analisando a foto no aparelho…');
-    var pre=__samPreprocess();
-    var encFeeds={}; encFeeds[__sam.enc.inputNames[0]]=pre.tensor;
-    var encOut=await __sam.enc.run(encFeeds);
-    var emb=encOut[__sam.enc.outputNames[0]];
-    var posEmb=null;
-    if(__sam.enc.outputNames.length>1) posEmb=encOut[__sam.enc.outputNames[1]];
-    var candPts=[[0.5,0.5],[0.35,0.4],[0.65,0.4],[0.35,0.65],[0.65,0.65]];
-    var union=null, unionW=0, unionH=0, unionCount=0;
-    for(var pi=0;pi<candPts.length;pi++){
-      var px=candPts[pi][0]*pre.W*pre.scale, py=candPts[pi][1]*pre.H*pre.scale;
-      var feeds={};
-      var names=__sam.dec.inputNames;
-      for(var ni=0;ni<names.length;ni++){
-        var nm=names[ni];
-        if(nm==='image_embeddings') feeds[nm]=emb;
-        else if(nm==='image_positional_embeddings') feeds[nm]=posEmb||__samDensePE();
-        else if(nm==='point_coords') feeds[nm]=new ort.Tensor('float32', new Float32Array([px,py]), [1,1,2]);
-        else if(nm==='point_labels') feeds[nm]=new ort.Tensor('float32', new Float32Array([1]), [1,1]);
-        else if(nm==='mask_input') feeds[nm]=new ort.Tensor('float32', new Float32Array(256*256), [1,1,256,256]);
-        else if(nm==='has_mask_input') feeds[nm]=new ort.Tensor('float32', new Float32Array([0]), [1]);
-        else if(nm==='orig_im_size') feeds[nm]=new ort.Tensor('float32', new Float32Array([pre.H, pre.W]), [2]);
-      }
-      var out=await __sam.dec.run(feeds);
-      var masks=out[__sam.dec.outputNames[0]];
-      var ious=__sam.dec.outputNames.length>1?out[__sam.dec.outputNames[1]]:null;
-      if(!masks) continue;
-      var md=masks.data, dims=masks.dims;
-      var mh=dims[dims.length-2], mw=dims[dims.length-1];
-      var nMasks=dims.length===4?dims[1]:1;
-      var best=-1, bestIou=-1;
-      for(var mi=0;mi<nMasks;mi++){
-        var iou=ious?ious.data[mi]:1;
-        if(iou>bestIou){ bestIou=iou; best=mi; }
-      }
-      if(best<0 || bestIou<0.5) continue;
-      var off=best*mw*mh;
-      if(!union){ union=new Uint8Array(mw*mh); unionW=mw; unionH=mh; }
-      if(mw!==unionW || mh!==unionH) continue;
-      for(var q=0;q<mw*mh;q++){ if(md[off+q]>0 && !union[q]){ union[q]=1; unionCount++; } }
-      if(unionCount/(mw*mh)>0.92) break;
-    }
-    if(!union) throw new Error('sem mascara');
-    /* Desenha a máscara encontrada na máscara do pincel, já recortada e
-       girada como a foto aparece no editor, pra refinar à mão. */
-    var full=document.createElement('canvas'); full.width=pre.W; full.height=pre.H;
-    var fx2=full.getContext('2d');
-    var mwU=unionW, mhU=unionH;
-    var tmp=document.createElement('canvas'); tmp.width=mwU; tmp.height=mhU;
-    var tx=tmp.getContext('2d'); var id=tx.createImageData(mwU,mhU);
-    for(var q3=0;q3<union.length;q3++){ var v=union[q3]?255:0; id.data[q3*4]=v; id.data[q3*4+1]=v; id.data[q3*4+2]=v; id.data[q3*4+3]=255; }
-    tx.putImageData(id,0,0);
-    fx2.imageSmoothingEnabled=true; fx2.drawImage(tmp,0,0,pre.W,pre.H);
-    var cr=__cropRect(pre.W, pre.H);
-    var cropped=document.createElement('canvas'); cropped.width=cr.w; cropped.height=cr.h;
-    cropped.getContext('2d').drawImage(full, cr.x, cr.y, cr.w, cr.h, 0, 0, cr.w, cr.h);
-    var rotated=(state.rotation===90||state.rotation===270);
-    var rw=rotated?cr.h:cr.w, rh=rotated?cr.w:cr.h;
-    var rotC=document.createElement('canvas'); rotC.width=rw; rotC.height=rh;
-    var rc=rotC.getContext('2d');
-    rc.translate(rw/2, rh/2); rc.rotate(state.rotation*Math.PI/180); rc.scale(state.flipH?-1:1, state.flipV?-1:1);
-    rc.drawImage(cropped, -cr.w/2, -cr.h/2);
-    __maskCanvas=null;
-    var m=__ensureMask();
-    var mc=m.getContext('2d');
-    mc.fillStyle='#000'; mc.fillRect(0,0,m.width,m.height);
-    mc.drawImage(rotC,0,0,m.width,m.height);
-    __maskHas=true;
-    __samStatus('Assunto detectado no aparelho ✓ Refine com o pincel ou o radial, se precisar.');
-    showToast('Assunto detectado ✓');
-    render(); peRender(); __drawFxOverlay();
-    scheduleSavePrefs();
-  }catch(e){
-    __samStatus('O modelo de IA não ficou disponível neste aparelho agora. Os modos Radial e Pincel continuam funcionando — a foto não saiu do aparelho.');
-  }
-  __sam.loading=false;
-  if(btn){ btn.disabled=false; btn.textContent='✦ Detectar assunto (Auto)'; }
-}
-
 /* ---------- Pinça só onde serve ---------- */
 (function(){
   function pinchAllowed(t){
@@ -4104,7 +3946,7 @@ var __curView='home', __navFromPop=false;
     if(ov==='pc'){ closeProfileCrop(); try{ history.pushState({lfView:__curView}, ''); }catch(e){} return; }
     if(ov==='fs'){ closeFullscreen(); try{ history.pushState({lfView:__curView}, ''); }catch(e){} return; }
     if(ov==='ss'){ closeSaveSheet(); try{ history.pushState({lfView:__curView}, ''); }catch(e){} return; }
-    if(ov==='exit'){ cancelExit(); return; }
+    if(ov==='exit'){ cancelExit(); try{ history.pushState({lfView:__curView}, ''); }catch(e){} return; }
     if(__curView!=='home'){
       __navFromPop=true; showView('home'); __navFromPop=false;
       try{ history.pushState({lfView:'home'}, ''); }catch(e){}
@@ -4116,11 +3958,43 @@ var __curView='home', __navFromPop=false;
   };
   window.addEventListener('popstate', function(){ window.__handleBack(); });
   document.addEventListener('backbutton', function(e){ if(e && e.preventDefault) e.preventDefault(); window.__handleBack(); }, false);
-  try{
-    if(window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App && window.Capacitor.Plugins.App.addListener){
-      window.Capacitor.Plugins.App.addListener('backButton', function(){ window.__handleBack(); });
-    }
-  }catch(e){}
+  /* No APK, quem entrega o botão Voltar é o plugin App do Capacitor. Se
+     nenhum ouvinte 'backButton' estiver registrado, o Capacitor usa o
+     comportamento padrão e fecha o app sem perguntar — por isso o registro
+     é tentado várias vezes (agora, no DOMContentLoaded, no load e num
+     temporizador), e também via registerPlugin, até confirmar que pegou. */
+  var __capBackDone=false;
+  function __armCapacitorBack(){
+    if(__capBackDone) return true;
+    try{
+      var cap=window.Capacitor;
+      if(!cap) return false;
+      var app=(cap.Plugins && cap.Plugins.App) || null;
+      if(!app && typeof cap.registerPlugin==='function'){ try{ app=cap.registerPlugin('App'); }catch(e){} }
+      if(app && typeof app.addListener==='function'){
+        app.addListener('backButton', function(){ window.__handleBack(); });
+        __capBackDone=true;
+        return true;
+      }
+    }catch(e){}
+    return false;
+  }
+  if(!__armCapacitorBack()){
+    document.addEventListener('DOMContentLoaded', __armCapacitorBack);
+    window.addEventListener('load', __armCapacitorBack);
+    var __capTries=0;
+    var __capTimer=setInterval(function(){
+      __capTries++;
+      if(__armCapacitorBack() || __capTries>=24) clearInterval(__capTimer);
+    }, 500);
+  }
+  /* Se a WebView restaurar a página sem rodar os scripts de novo (bfcache),
+     rearma a sentinela do histórico pro Voltar continuar caindo aqui. */
+  window.addEventListener('pageshow', function(){
+    try{
+      if(!history.state || !history.state.lfView) history.pushState({lfView:__curView}, '');
+    }catch(e){}
+  });
 })();
 function cancelExit(){
   var em=$('exitModal'); if(em) em.classList.remove('open');

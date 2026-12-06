@@ -27,9 +27,67 @@ d'água e EXIF fixo padrão. O download usa ponte nativa no Android
 (salva na galeria) e o compartilhar abre a folha de compartilhar do
 sistema.
 
-Versão atual: **1.8 (versionCode 10, web v45)** — pacote `com.flavio.exifframe`,
+Versão atual: **1.9.3 (versionCode 17, web v60)** — pacote `com.flavio.exifframe`,
 `minSdk 26` (Android 8.0), `targetSdk 36` (Android 16), ABIs
 `arm64-v8a`, `armeabi-v7a`, `x86_64` e `x86`, com alinhamento de 16 KB.
+
+## O que mudou desde a v45 (1.8)
+
+- **Diagnóstico do Auto e saída (web v46):** o modo Auto (IA) passou a
+  mostrar o motivo real da falha (por exemplo, erro de rede ou HTTP 401
+  do servidor do modelo) e ganhou o botão "Tentar novamente"; enquanto o
+  modelo carrega, o aviso de indisponível não aparece. A confirmação de
+  saída ("Deseja sair do LenzFrame?") foi corrigida — o registro do botão
+  voltar do Android agora é repetido até confirmar, e só pergunta na tela
+  inicial.
+- **Versões (web v47/v49/v51):** só o rodapé do Perfil mudou — "Versão
+  1.8.1" (v47), "Versão 1.8.2" (v49) e "Versão 1.8.3" (v51).
+- **Fonte do modelo corrigida (web v48):** o download do modelo MobileSAM
+  passou a vir de novas fontes (o Hugging Face passou a responder HTTP
+  401 na fonte antiga); o carregamento verifica o tamanho baixado antes
+  de guardar em cache e tenta a segunda fonte se a primeira falhar.
+- **Modelo MobileSAM embutido (web v50):** os dois arquivos do modelo
+  passaram a vir dentro do app — sem download no primeiro uso, totalmente
+  offline; se o arquivo local falhar, o app volta a baixar da rede.
+- **BEN2 no lugar do MobileSAM (web v52):** o motor do modo Auto passou
+  a ser o BEN2 Base via Transformers.js (pipeline de remoção de fundo),
+  com WebGPU primeiro e fallback automático para WASM, rodando num Web
+  Worker para não travar a interface; o modelo (~219 MB) é baixado só no
+  primeiro uso e fica em cache. A máscara passou a ser registrada como
+  alfa real (transparência gradual, sem corte binário) e ganhou uma
+  camada extra de desfoque progressivo no fundo. O MobileSAM antigo
+  continuou intacto e comutável pelo botão "Motor do Auto", até a
+  validação do novo motor. **Versão (web v53):** só o rodapé do Perfil
+  passou de "Versão 1.8.3" para "Versão 1.9.0".
+- **Correção do createImageData (web v54):** o modo Auto (BEN2) quebrava
+  com "Failed to execute 'createImageData'": o worker confiava em
+  `width`/`height` do resultado do Transformers.js, que nem sempre vêm
+  como números — agora o resultado é normalizado (lista, dims de tensor,
+  canais, escala float/byte) e validado antes de converter, e a conversão
+  usa o construtor `ImageData` com `Uint8ClampedArray` RGBA, com logs por
+  etapa no status de falha.
+- **Versão (web v55):** só o rodapé do Perfil passou de "Versão 1.9.0"
+  para "Versão 1.9.1".
+- **Máscara vazia e modelo local (web v56):** o diagnóstico da máscara
+  media só o canal vermelho da foto (o "233" do registro era a parede,
+  não a máscara) — agora as estatísticas são por canal, o guarda "sem
+  assunto" olha a máscara bruta e, se um caminho devolver máscara vazia,
+  o worker tenta o próximo antes de desistir. O BEN2 passou a carregar
+  primeiro dos arquivos embutidos no app (`assets/ben2/`), sem baixar
+  nada, e só baixa do Hugging Face quando eles não existem (versão web).
+  **Versão (web v58):** só o rodapé do Perfil passou de "Versão 1.9.1"
+  para "Versão 1.9.2".
+- **Fim do reconhecimento por IA (web v59):** o modo Auto ("Detectar
+  assunto") e os dois motores de IA (BEN2 e MobileSAM) foram removidos
+  por completo — o app voltou a ser leve (~3,6 MB), sem arquivos de
+  modelo. O Desfoque continua com os modos manuais Total, Radial e
+  Pincel (intensidade, suavidade, inverter, círculo arrastável e pincel
+  com máscara) na prévia e na exportação, e o Gradiente linear segue
+  como ferramenta própria. Preferências antigas salvas no modo Auto
+  passam para Total sozinhas. O fundo "Desfoque gaussiano" da Moldura
+  continua.
+- **Versão (web v60):** só o rodapé do Perfil passou de "Versão 1.9.2"
+  para "Versão 1.9.3".
 
 ## O que mudou desde a v36 (1.7)
 
