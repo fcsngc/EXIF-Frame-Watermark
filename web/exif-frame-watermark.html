@@ -713,6 +713,48 @@ html,body{overflow-x:clip;max-width:100%}
 .pe-style>span:not(.pe-style-gear){display:block;width:84px;max-width:84px;line-height:1.3;overflow-wrap:break-word}
 .pe-style-gear{top:4px;right:4px;width:26px;height:26px;font-size:14px}
 #peSecStyles:has(.pe-tone:not([hidden])) .pe-styles{margin-top:4px;margin-bottom:0}
+/* ===== V61: SEM VÃO PRETO NA TELA PRINCIPAL NEM NO ESTILOS ===== */
+/* Tela principal (fora do Editar): a tela do editor passa a ocupar a
+   altura toda da janela (100dvh menos o respiro inferior do layout)
+   e o bloco foto + rodapé EXIF + 4 botões fica CENTRADO na vertical
+   no espaço abaixo da barra superior. O preto que sobra (foto em
+   paisagem numa tela em pé) se distribui acima e abaixo do bloco —
+   não fica mais um retângulo preto enorme só embaixo dos botões.
+   A foto continua inteira (contain, sem corte) e os botões continuam
+   logo abaixo dela, como aprovados. */
+#view-editor.active{display:flex;flex-direction:column;min-height:calc(100dvh - 24px)}
+#view-editor .editor-min-top{flex-shrink:0}
+#view-editor .workspace{flex:1 1 auto;min-height:0}
+#view-editor .workspace.on{justify-content:center}
+/* Estilos: a esteira NÃO é mais centrada na vertical (fim do
+   margin-top/bottom:auto da v44, que dividia o espaço livre em dois
+   vãos pretos — um acima e um abaixo da fileira). Ela fica ancorada
+   no topo do painel, logo abaixo das abas de categoria, com a mesma
+   fileira única de miniaturas uniformes de 84px da v44. */
+.pe-styles{margin-top:2px;margin-bottom:0}
+/* Quem fecha o vão que sobrava embaixo da esteira é a PRÉVIA: com o
+   Estilos aberto e o painel Tom/Cor fechado, o painel de controles
+   encolhe até a altura do seu conteúdo (abas + esteira) e o palco da
+   prévia cresce com o espaço que sobra (sem nunca ficar menor que
+   os 44dvh da v38). A foto continua inteira (contain, sem corte) —
+   só ganha altura pra ocupar a tela — e o canvas acompanha o palco
+   maior: o teto dele sobe de 44dvh para a altura real disponível.
+   Resultado: sem vão grande acima nem abaixo da esteira, sem bloco
+   novo e sem mexer no tamanho das miniaturas. */
+.pe:has(#peSecStyles:not([hidden])) .pe-stage{flex:1 1 auto;height:auto;max-height:none;min-height:44dvh}
+.pe:has(#peSecStyles:not([hidden])) .pe-imgbox canvas{max-height:max(calc(44dvh - 16px),calc(100dvh - 340px))}
+.pe:has(#peSecStyles:not([hidden])) .pe-controls{flex:0 1 auto}
+.pe:has(#peSecStyles:not([hidden])) #peSecStyles:not([hidden]){min-height:0}
+/* Com o Tom/Cor aberto (engrenagem ⚙ ou toque no filtro já
+   selecionado, como sempre), o painel de tonalidade é alto e passa
+   a fazer parte do preenchimento: volta o layout da v38 — prévia
+   fixa de 44dvh, painel de controles com o espaço restante rolando
+   por dentro — e a esteira segue no topo, logo acima do Tom/Cor,
+   sem vão entre eles nem embaixo do painel. */
+.pe:has(#peSecStyles .pe-tone:not([hidden])) .pe-stage{flex:0 0 auto;height:44dvh;max-height:44dvh;min-height:0}
+.pe:has(#peSecStyles .pe-tone:not([hidden])) .pe-imgbox canvas{max-height:calc(44dvh - 16px)}
+.pe:has(#peSecStyles .pe-tone:not([hidden])) .pe-controls{flex:1 1 auto}
+.pe:has(#peSecStyles .pe-tone:not([hidden])) #peSecStyles:not([hidden]){min-height:100%}
 </style>
 </head>
 <body>
@@ -871,7 +913,7 @@ html,body{overflow-x:clip;max-width:100%}
       </div>
     </div>
 
-    <div class="pf-version">Versão 1.9.3</div>
+    <div class="pf-version">Versão 1.9.4</div>
   </section>
 </div>
 

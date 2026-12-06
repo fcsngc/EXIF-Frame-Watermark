@@ -27,9 +27,31 @@ d'água e EXIF fixo padrão. O download usa ponte nativa no Android
 (salva na galeria) e o compartilhar abre a folha de compartilhar do
 sistema.
 
-Versão atual: **1.9.3 (versionCode 17, web v60)** — pacote `com.flavio.exifframe`,
+Versão atual: **1.9.4 (versionCode 18, web v62)** — pacote `com.flavio.exifframe`,
 `minSdk 26` (Android 8.0), `targetSdk 36` (Android 16), ABIs
 `arm64-v8a`, `armeabi-v7a`, `x86_64` e `x86`, com alinhamento de 16 KB.
+
+## O que mudou desde a v60 (1.9.3)
+
+- **Vãos pretos fechados (web v61):** na tela principal do editor, o
+  editor agora ocupa a altura toda da janela e o bloco foto + rodapé
+  EXIF + 4 botões fica centrado na vertical abaixo da barra superior —
+  o preto que sobra com foto em paisagem se distribui acima e abaixo do
+  bloco, sem o retângulo enorme embaixo dos botões; a foto continua
+  inteira (`object-fit: contain`) e os botões logo abaixo dela. Em
+  Editar > Estilos, a esteira perdeu a centralização vertical da v44
+  (o `margin auto` dividia o vão em dois) e ficou ancorada no topo do
+  painel, logo abaixo das abas; com o Tom/Cor fechado, o painel de
+  controles encolhe até abas + esteira e a prévia cresce com o espaço
+  que sobra (nunca menos que os 44dvh aprovados, foto sempre inteira) e,
+  com o Tom/Cor aberto pela engrenagem, volta o layout de prévia 44dvh
+  + painel rolável, com o painel de tonalidade preenchendo o restante.
+  A esteira continua uma fileira única horizontal de miniaturas iguais
+  e menores (84px), com a engrenagem ⚙ no filtro selecionado. Só
+  layout (bloco V61 no CSS) — nenhum bloco ou texto novo, nenhum
+  JavaScript tocado.
+- **Versão (web v62):** só o rodapé do Perfil passou de "Versão 1.9.3"
+  para "Versão 1.9.4".
 
 ## O que mudou desde a v45 (1.8)
 
