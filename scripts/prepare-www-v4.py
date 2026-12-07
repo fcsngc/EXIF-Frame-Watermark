@@ -64,7 +64,11 @@ html2 = re.sub(r'<link rel="apple-touch-icon" href="data:image/png;base64,[^"]+"
                '<link rel="apple-touch-icon" href="icon-180.png">', html2)
 html2 = re.sub(r'<link rel="icon" type="image/png" sizes="192x192" href="data:image/png;base64,[^"]+">',
                '<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">', html2)
-assert 'data:image/png' not in html2, "data-uri icons remain"
+assert 'rel="apple-touch-icon" href="data:image/png' not in html2, "apple-touch-icon data-uri remains"
+assert 'rel="icon" type="image/png" sizes="192x192" href="data:image/png' not in html2, "icon 192 data-uri remains"
+# v68+: a palavra "lenzframe" (Perfil e cabecalho) e um PNG embutido como
+# data-uri no HTML (img.home-wordmark / img.pf-wordmark) — intencional,
+# permanece embutido no index.html; so os icones de link sao extraidos.
 # Only resource loads count as external deps (script/link/img src, CSS url/@import).
 # xmlns namespace URIs inside the embedded brand SVGs and <a href> links
 # (e.g. the Perfil Instagram link) are never fetched by the browser.
