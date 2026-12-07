@@ -22,6 +22,7 @@ window.addEventListener('error',function(e){try{window.__APP_ERRORS.push(e.messa
 window.addEventListener('unhandledrejection',function(e){try{e.preventDefault();}catch(_){}});
 </script>
 <script async src="https://cdn.jsdelivr.net/npm/exifr@7.1.3/dist/full.umd.js" onerror="window.__EXIFR_FAILED=true"></script>
+<script src="https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js"></script>
 <style>
 :root{
   color-scheme:dark;
@@ -921,7 +922,7 @@ html,body{overflow-x:clip;max-width:100%}
       </div>
     </div>
 
-    <div class="pf-version">Versão 1.9.15</div>
+    <div class="pf-version">Versão 1.9.16</div>
   </section>
 </div>
 
@@ -1434,7 +1435,16 @@ function applyFixedExif(){
 }
 async function loadFile(file){
   if(!file) return;
-  if(file.type&&file.type.indexOf('image/')!==0){ showToast('Escolha um arquivo de imagem'); return; }
+  var _fname=String(file.name||'').toLowerCase();
+  var _extM=_fname.match(/\.([a-z0-9]+)$/);
+  var _ext=_extM?('.'+_extM[1]):'';
+  var _knownExts=['.jpg','.jpeg','.png','.webp','.heic','.heif','.avif','.gif','.bmp'];
+  var _isHeic=(file.type==='image/heic'||file.type==='image/heif'||_ext==='.heic'||_ext==='.heif');
+  var _rawExts=['.dng','.raw','.cr2','.cr3','.nef','.arw','.raf','.orf','.rw2','.pef'];
+  var _isRaw=(_rawExts.indexOf(_ext)>=0||String(file.type||'').toLowerCase().indexOf('dng')>=0||String(file.type||'').toLowerCase().indexOf('raw')>=0);
+  if(file.type){
+    if(file.type.indexOf('image/')!==0){ showToast('Escolha um arquivo de imagem'); return; }
+  }else if(_knownExts.indexOf(_ext)<0){ showToast('Escolha um arquivo de imagem'); return; }
   // Localização digitada pelo usuário é preferência dele, não dado da
   // foto: fica guardada pra reaplicar se a nova foto não trouxer a dela.
   var prevLoc=(($('exLocation')&&$('exLocation').value)||state.exif.location||'').trim();
@@ -1445,12 +1455,27 @@ async function loadFile(file){
   }catch(e){ found=false; }
   if(!found){ try{ var fb=await parseExifFallback(file); if(fb) found=applyExifData(fb); }catch(e){} }
   try{ applyFixedExif(); }catch(e){}
+  // HEIC/HEIF: o EXIF já foi lido do arquivo ORIGINAL acima; aqui converte
+  // pra JPG só pra decodificar, sem perder os dados da moldura.
+  var decodeFile=file;
+  if(_isHeic&&window.heic2any){
+    try{
+      showToast('Convertendo foto HEIC…');
+      var _conv=await window.heic2any({blob:file,toType:'image/jpeg',quality:0.92});
+      var _cblob=Array.isArray(_conv)?_conv[0]:_conv;
+      if(_cblob){
+        var _base=String(file.name||'foto').replace(/\.[^.]*$/,'');
+        decodeFile=new File([_cblob],_base+'.jpg',{type:'image/jpeg'});
+        state.fileName=decodeFile.name; state.fileSize=decodeFile.size||0;
+      }
+    }catch(e){ decodeFile=file; }
+  }
   var url=null;
   try{
-    url=URL.createObjectURL(file);
+    url=URL.createObjectURL(decodeFile);
     var img=new Image();
     img.decoding='async';
-    await withTimeout(new Promise(function(res,rej){ img.onload=res; img.onerror=function(){rej(new Error('img'))}; img.src=url; }),15000);
+    await withTimeout(new Promise(function(res,rej){ img.onload=res; img.onerror=function(){rej(new Error('img'))}; img.src=url; }),30000);
     state.img=img; state.origW=img.naturalWidth; state.origH=img.naturalHeight;
     // Ajustes do usuário (proporção, moldura, logo, assinatura, marca d'água,
     // edição, orientação, exportação) NÃO são resetados: só os valores de
@@ -1463,7 +1488,7 @@ async function loadFile(file){
     $('fileInfo').innerHTML='<b>'+safeName+'</b><br>'+state.origW+' × '+state.origH+' px • '+fmtSize(state.fileSize)+(found?' • EXIF ✓':' • sem EXIF');
     $('workspace').classList.add('on');
     var tdBtn=$('topDlBtn'); if(tdBtn) tdBtn.disabled=false;
-    addRecent(file);
+    addRecent(decodeFile);
     showView('editor');
     render();
     (function(){ var h=$('tapHint'); if(h){ h.classList.remove('gone'); setTimeout(function(){ h.classList.add('gone'); },2000); } })();
@@ -1471,7 +1496,10 @@ async function loadFile(file){
     try{$('workspace').scrollIntoView({behavior:'smooth',block:'start'});}catch(e){}
   }catch(e){
     if(url){try{URL.revokeObjectURL(url);}catch(_){}}
-    showToast('Não consegui abrir esta foto neste aparelho — tente outra da galeria');
+    if(_isHeic) showToast('Não consegui abrir esta foto (HEIC) neste aparelho — converta para JPG e tente de novo');
+    else if(_isRaw) showToast('Não consegui abrir esta foto (RAW) neste aparelho — converta para JPG e tente de novo');
+    else if(_ext) showToast('Não consegui abrir esta foto (formato '+_ext+') neste aparelho — tente outra da galeria');
+    else showToast('Não consegui abrir esta foto neste aparelho — tente outra da galeria');
   }
 }
 function escHtml(s){

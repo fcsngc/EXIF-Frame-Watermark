@@ -20,11 +20,12 @@ html = open(SRC, encoding="utf-8").read()
 print("source html bytes:", len(html))
 
 # --- 0. sanity: existing vendored assets must exist ---
-for p in ["exifr.js", "fonts.css", "icon-180.png", "icon-192.png", "icon-512.png", "manifest.json"]:
+for p in ["exifr.js", "heic2any.min.js", "fonts.css", "icon-180.png", "icon-192.png", "icon-512.png", "manifest.json"]:
     fp = os.path.join(OUT, p)
     assert os.path.exists(fp) and os.path.getsize(fp) > 0, f"missing vendored asset {p}"
     print("vendored ok:", p, os.path.getsize(fp))
 assert b"exifr" in open(os.path.join(OUT, "exifr.js"), "rb").read()[:200000]
+assert b"HeifDecoder" in open(os.path.join(OUT, "heic2any.min.js"), "rb").read()
 
 # --- 1. icons: if the fresh HTML has different data-uri icons, refresh them ---
 def extract_png(pattern, dest):
@@ -48,6 +49,21 @@ html2 = html
 html2 = re.sub(r'<script[^>]*src="https://cdn\.jsdelivr\.net/npm/exifr[^"]*"[^>]*>\s*</script>',
                '<script src="exifr.js"></script>', html2)
 assert 'cdn.jsdelivr.net/npm/exifr' not in html2, "exifr CDN still present"
+# v75+: heic2any — o APK NUNCA carrega biblioteca de CDN em runtime.
+# Caso CDN (qualquer host): reescreve o <script src> para o arquivo local.
+html2 = re.sub(r'<script[^>]*src="https?://[^"]*heic2any[^"]*"[^>]*>\s*</script>',
+               '<script src="heic2any.min.js"></script>', html2)
+# Caso o builder tenha embutido o JS do heic2any INLINE no HTML: trocar
+# APENAS o bloco <script> que contem o codigo da biblioteca (marcador
+# "HeifDecoder", que nao existe no codigo do app) pela referencia local,
+# sem duplicar o carregamento e sem tocar no script principal do app.
+def _inline_heic2any(m):
+    if 'HeifDecoder' in m.group(0):
+        return '<script src="heic2any.min.js"></script>'
+    return m.group(0)
+html2 = re.sub(r'<script(?![^>]*\bsrc=)[^>]*>.*?</script>', _inline_heic2any, html2, flags=re.S)
+assert 'heic2any.min.js' in html2, "heic2any nao referenciado como arquivo local"
+assert not re.search(r'https?://[^"\']*heic2any', html2), "heic2any CDN ainda presente"
 # v37+: ONNX Runtime (jsDelivr) e o modelo MobileSAM (Hugging Face) sao
 # carregados sob demanda em tempo de execucao (lazy load, dentro de
 # strings JS) para o desfoque seletivo "Auto" — NAO sao recursos estaticos
