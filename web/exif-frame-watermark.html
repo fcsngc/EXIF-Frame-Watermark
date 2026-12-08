@@ -26,12 +26,17 @@ window.addEventListener('unhandledrejection',function(e){try{e.preventDefault();
 <style>
 :root{
   color-scheme:dark;
-  --bg:#0c0b0a; --bg2:#121110; --surface:#1a1815; --surface2:#23201c; --surface3:#2b2723;
-  --line:#33302a; --line2:#403b34; --text:#f4efe8; --muted:#a89d90; --muted2:#7d7468;
-  --accent:#e8720c; --accent-hi:#ff8a2a; --accent-soft:rgba(232,114,12,.14);
-  --radius:18px;
+  --bg:#0a0a0a; --bg2:#000000; --surface:#161616; --surface2:#1c1c1e; --surface3:#2a2a2e;
+  --line:rgba(255,255,255,.08); --line2:rgba(255,255,255,.14);
+  --text:#f5f5f5; --muted:#a1a1a6; --muted2:#6e6e73;
+  --accent:#FF7A00; --accent-hi:#ff8a2a; --accent-soft:rgba(255,122,0,.14);
+  --radius:20px;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+/* V85: sem selecao de texto na interface (long-press nao abre o menu
+   Copiar/Compartilhar); campos de digitacao continuam selecionaveis. */
+html,body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+input,textarea,[contenteditable]{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
 html{height:100%;overscroll-behavior-y:none;scroll-behavior:smooth}
 body{margin:0;font-family:"Manrope",system-ui,sans-serif;background:var(--bg);color:var(--text);-webkit-font-smoothing:antialiased;padding-bottom:calc(86px + env(safe-area-inset-bottom));touch-action:manipulation}
 button,input,select{font-family:inherit;color:inherit}
@@ -820,6 +825,195 @@ html,body{overflow-x:clip;max-width:100%}
 .cover-dice{width:100%;margin-top:2px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.22);color:#fff;border-radius:12px;min-height:48px;font-weight:800;font-size:14px;cursor:pointer;font-family:inherit}
 .cover-dice:active{transform:scale(.99)}
 .cover-note{font-size:12.5px;color:var(--muted);line-height:1.55;margin:10px 0 0}
+
+/* ===== V85 RESTYLE GLOBAL ===== */
+/* Tokens unificados: fundo #000/#0a0a0a, superficies #161616/#1c1c1e,
+   grafite #2a2a2e, bordas rgba(255,255,255,.08), texto #f5f5f5/#a1a1a6/
+   #6e6e73, destaque #FF7A00, aviso #ffb340. Raios: cards 20px, paineis
+   20-24px, botoes 12-14px (pilulas mantidas), campos 12px. Glass SO em
+   overlays (sheets, modais, toast). Nada aqui muda layout, empilhamento,
+   altura da previa, canvas ou @media de impressao/exportacao. */
+:root{
+  --bg:#0a0a0a; --bg2:#000000; --surface:#161616; --surface2:#1c1c1e; --surface3:#2a2a2e;
+  --line:rgba(255,255,255,.08); --line2:rgba(255,255,255,.14);
+  --text:#f5f5f5; --muted:#a1a1a6; --muted2:#6e6e73;
+  --accent:#FF7A00; --accent-hi:#ff8a2a; --accent-soft:rgba(255,122,0,.14);
+  --radius:20px;
+}
+body{font-size:15px}
+/* ----- Tipografia: Manrope, hierarquia 13/600 secao, 15px corpo/botoes ----- */
+.section-title,.pro-sec-title{font-family:"Manrope",system-ui,sans-serif;font-size:13px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#a1a1a6}
+.btn,.dl-top,.pe-done,.pc-done,.sheet-done,.fav-add-btn,.fav-toggle-btn,.pro-reset,.cover-dice{font-size:15px;font-weight:600}
+/* ----- Botoes: 44px min, pressed scale(.97)+brilho, disabled .4, 150ms ----- */
+.pill{min-height:44px}
+.sheet-done{min-height:44px}
+.pe-done,.pe-reset{min-height:44px}
+.pe-moldura{min-height:44px}
+.btn:active,.dl-top:active,.pe-done:active,.pc-done:active,.sheet-done:active,.fav-add-btn:active,.fav-toggle-btn:active,.pro-reset:active,.cover-dice:active,.pe-reset:active,.pick-btn:active{transform:scale(.97);filter:brightness(1.12)}
+button:disabled{opacity:.4}
+/* ----- Transicoes padrao 150ms, curva v85 (so transform/opacity/cor) ----- */
+.btn,.pill,.tab,.pe-tool,.pe-crop,.pro-chip,.font-opt,.framebg-opt,.logo-pos-opt,.swatch,.filter-btn,.iconbtn,.tpl-card,.quick-card,.cat-row,.fav-btn,.pe-bb,.pe-style-cat,.home-tab,.tab-navbtn,.pe-style,.pro-preset{transition:transform .15s cubic-bezier(.32,.72,.24,1),background .15s,border-color .15s,color .15s,opacity .15s,filter .15s,box-shadow .15s}
+.edit-sheet{transition:transform .32s cubic-bezier(.32,.72,.24,1)}
+.sheet-backdrop{transition:opacity .25s cubic-bezier(.32,.72,.24,1)}
+.save-card{animation:sheetUp .28s cubic-bezier(.32,.72,.24,1)}
+.toast{transition:opacity .25s cubic-bezier(.32,.72,.24,1),transform .25s cubic-bezier(.32,.72,.24,1)}
+/* ----- Raios ----- */
+.tpl-card{border-radius:20px!important} /* sem overflow:hidden: o titulo fica rente a borda inferior e o canto arredondado cortaria o "B" */
+.tpl-card .tpl-prev{border-radius:20px!important;overflow:hidden} /* o raio visivel do card vem da previa */
+.quick-card,.cat-row,.home-note,.recent-empty,.export-box{border-radius:20px}
+.profile-card,.settings-card,.pf-card,.pf-group{border-radius:20px}
+.edit-sheet .panel{border-radius:24px 24px 0 0}
+.save-card{border-radius:24px 24px 0 0}
+.exit-card{border-radius:24px}
+.pe-tone,.fx-panel,.pro-curve-wrap{border-radius:20px}
+.exif-box{border-radius:16px}
+.iconbtn,.posbtn{border-radius:12px}
+@media(min-width:640px){.save-card{border-radius:24px}}
+/* ----- Glassmorphism SO em overlays ----- */
+.edit-sheet{background:rgba(28,28,30,.82);backdrop-filter:blur(20px) saturate(1.4);-webkit-backdrop-filter:blur(20px) saturate(1.4);border-radius:24px 24px 0 0}
+.save-sheet{background:rgba(0,0,0,.6)}
+.save-card{background:rgba(28,28,30,.82);backdrop-filter:blur(20px) saturate(1.4);-webkit-backdrop-filter:blur(20px) saturate(1.4);border-color:rgba(255,255,255,.12);box-shadow:0 24px 60px rgba(0,0,0,.55)}
+.exit-modal{background:rgba(0,0,0,.6)}
+.exit-card{background:rgba(28,28,30,.82);backdrop-filter:blur(20px) saturate(1.4);-webkit-backdrop-filter:blur(20px) saturate(1.4);border-color:rgba(255,255,255,.12)}
+.exit-card p{color:#a1a1a6}
+.toast{background:rgba(28,28,30,.82);color:#f5f5f5;backdrop-filter:blur(20px) saturate(1.4);-webkit-backdrop-filter:blur(20px) saturate(1.4);border:1px solid rgba(255,255,255,.12);box-shadow:0 12px 32px rgba(0,0,0,.5)}
+.tap-hint{background:rgba(28,28,30,.82);backdrop-filter:blur(20px) saturate(1.4);-webkit-backdrop-filter:blur(20px) saturate(1.4);border:1px solid rgba(255,255,255,.12)}
+/* ----- Sliders: trilha 4px #2a2a2e, thumb branco 22px ----- */
+input[type=range]{-webkit-appearance:none;appearance:none;background:transparent}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:99px;background:#2a2a2e}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:22px;height:22px;border-radius:50%;background:#fff;margin-top:-9px;border:0;box-shadow:0 2px 8px rgba(0,0,0,.5)}
+input[type=range]::-moz-range-track{height:4px;border-radius:99px;background:#2a2a2e}
+input[type=range]::-moz-range-thumb{width:22px;height:22px;border:0;border-radius:50%;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.5)}
+/* ----- Campos de texto: #1c1c1e, borda .08, raio 12px, foco laranja ----- */
+input[type=text],input[type=date],input[type=number],textarea{background:#1c1c1e;border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:0 14px;font-size:16px;color:#f5f5f5}
+input[type=text]:focus,input[type=date]:focus,input[type=number]:focus,textarea:focus{border-color:rgba(255,122,0,.65);box-shadow:0 0 0 3px rgba(255,122,0,.18);outline:none}
+input[type=text]::placeholder,textarea::placeholder{color:#6e6e73}
+.edit-sheet input[type=text],.edit-sheet input[type=date]{background:#1c1c1e;border-color:rgba(255,255,255,.08)}
+.edit-sheet input[type=text]:focus,.edit-sheet input[type=date]:focus{outline:none}
+.pf-body input[type=text]{background:#1c1c1e;border-color:rgba(255,255,255,.08)}
+/* ----- Paleta: cinzas quentes/brancos puros de superficie -> tokens ----- */
+.splash{background:#000}
+.splash-bar{background:#2a2a2e}
+.back-btn{background:#2a2a2e;border-color:rgba(255,255,255,.14)}
+.menu-btn{background:#1c1c1e;border-color:rgba(255,255,255,.14)}
+.pick-btn{background:#1c1c1e;border-color:rgba(255,255,255,.14)}
+.pe-x{background:#1c1c1e}
+.pe-reset{background:#1c1c1e;border-color:rgba(255,255,255,.14)}
+.pe-tool,.pe-crop{background:#1c1c1e}
+.pro-chip{background:#1c1c1e;border-color:rgba(255,255,255,.14)}
+.fx-mode{background:#1c1c1e;border-color:rgba(255,255,255,.14)}
+.pf-card,.pf-group{background:#161616;border-color:rgba(255,255,255,.08)}
+.fx-panel,.pro-curve-wrap{background:#161616;border-color:rgba(255,255,255,.08)}
+.toggle i{background:#2a2a2e}
+.dropzone:hover,.dropzone.drag{border-color:var(--accent);background:rgba(255,122,0,.08)}
+.fav-empty{border-color:rgba(255,255,255,.14);color:#a1a1a6}
+.home-more-models{color:#a1a1a6}
+.home-tabs{border-bottom-color:rgba(255,255,255,.08)}
+.pe-res{background:rgba(28,28,30,.82)}
+.fileinfo{color:#a1a1a6}
+.fileinfo b{color:#f5f5f5}
+.pro-curve-warn{color:#ffb340}
+.pf-version{color:#6e6e73}
+.home-tab,.pe-style-cat,.pe-bb{color:#a1a1a6}
+.pro-head span,.pro-hint,.fx-status,.pc-hint,.pro-split-info span{color:#a1a1a6}
+.pf-row small,.pf-card p{color:#a1a1a6}
+.pf-body p,.pf-body ul{color:#a1a1a6}
+</style>
+<style id="v85-native">
+/* ===== V85: controles nativos substituídos por componentes próprios =====
+   Os 6 elementos nativos (3 input[type=color] + 3 select) ficam NO DOM como
+   única fonte de verdade do valor, mas escondidos — o usuário nunca toca
+   neles, então o diálogo nativo de cor/select nunca abre. A UI customizada
+   apenas lê/escreve neles e dispara os eventos que os listeners existentes
+   já tratam ('input' ao vivo, 'change' ao confirmar). */
+#inProSplitShadow,#inProSplitHigh,#inWmColor,#inWmShadow,#inWmRepeat,#expFormat{display:none!important}
+/* --- Botão-gatilho circular (split toning) --- */
+.v85-split-trig{width:52px;height:52px;min-width:52px;min-height:52px;border-radius:50%;border:2px solid #3a3a3a;padding:0;cursor:pointer;flex-shrink:0;background:#2b4a5e;transition:transform .15s cubic-bezier(.32,.72,.24,1),box-shadow .15s cubic-bezier(.32,.72,.24,1),border-color .15s}
+.v85-split-trig:active{transform:scale(.94)}
+.v85-split-trig.open{border-color:#FF7A00;box-shadow:0 0 0 2px rgba(255,122,0,.35)}
+.v85-split-trig:focus-visible{outline:2px solid #FF7A00;outline-offset:2px}
+/* --- Botão-gatilho estilo campo (cor da marca d'água + selects) --- */
+.v85-field-trig{width:100%;min-height:48px;border:1px solid var(--line2);background:var(--surface2);color:var(--text);border-radius:12px;padding:0 12px;font-size:16px;display:flex;align-items:center;gap:10px;cursor:pointer;font-family:inherit;text-align:left;transition:transform .12s ease,border-color .15s}
+.v85-field-trig:active{transform:scale(.99)}
+.v85-field-trig:focus-visible{outline:2px solid #FF7A00;outline-offset:2px}
+.v85-field-trig .v85-dot{width:26px;height:26px;min-width:26px;border-radius:50%;border:1px solid rgba(255,255,255,.25);flex-shrink:0;background:#fff}
+.v85-field-trig .v85-hex{font-family:"IBM Plex Mono",monospace;font-size:13px;text-transform:uppercase;color:#f5f5f5}
+.v85-field-trig .v85-val{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:15px;font-weight:600;color:#f5f5f5}
+.v85-field-trig .v85-chev{flex-shrink:0;color:#a1a1a6;display:flex;align-items:center}
+/* --- Bottom sheets (seletor de cor + dropdown) --- */
+.v85-wrap{position:fixed;inset:0;z-index:300;display:flex;align-items:flex-end;justify-content:center}
+.v85-wrap[hidden]{display:none}
+.v85-backdrop{position:absolute;inset:0;background:rgba(0,0,0,.55);opacity:0;transition:opacity .22s cubic-bezier(.32,.72,.24,1)}
+.v85-sheet{position:relative;width:100%;max-width:560px;max-height:88vh;overflow-y:auto;-webkit-overflow-scrolling:touch;background:rgba(28,28,30,.85);-webkit-backdrop-filter:blur(20px) saturate(1.4);backdrop-filter:blur(20px) saturate(1.4);border-radius:24px 24px 0 0;padding:10px 20px calc(20px + env(safe-area-inset-bottom));transform:translateY(100%);transition:transform .22s cubic-bezier(.32,.72,.24,1);color:#f5f5f5}
+.v85-wrap.open .v85-backdrop{opacity:1}
+.v85-wrap.open .v85-sheet{transform:translateY(0)}
+.v85-grab{width:36px;height:4px;border-radius:2px;background:rgba(255,255,255,.28);margin:2px auto 12px}
+.v85-sheet-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+.v85-sheet-head h3{margin:0;font-size:16px;font-weight:800;color:#f5f5f5}
+.v85-x{width:44px;height:44px;min-width:44px;border-radius:50%;border:none;background:rgba(255,255,255,.08);color:#f5f5f5;font-size:18px;line-height:1;cursor:pointer;display:grid;place-items:center;font-family:inherit;padding:0}
+.v85-x:active{transform:scale(.94)}
+.v85-x:focus-visible{outline:2px solid #FF7A00;outline-offset:2px}
+/* --- Seletor de cor --- */
+.v85-preview{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.v85-prev-chip{width:44px;height:44px;min-width:44px;border-radius:50%;border:2px solid rgba(255,255,255,.25);background:#000}
+.v85-prev-hex{font-family:"IBM Plex Mono",monospace;font-size:15px;color:#f5f5f5;text-transform:uppercase}
+.v85-slider-row{margin-bottom:14px}
+.v85-slider-row label{display:flex;justify-content:space-between;font-size:13px;font-weight:700;color:#f5f5f5;margin-bottom:2px}
+.v85-slider-row output{font-family:"IBM Plex Mono",monospace;font-size:12px;color:#a1a1a6;font-weight:500}
+.v85-range{-webkit-appearance:none;appearance:none;width:100%;height:4px;border-radius:2px;background:#3a3a3a;outline:none;margin:9px 0;display:block;padding:0;border:none;cursor:pointer}
+.v85-range::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:22px;height:22px;border-radius:50%;background:#fff;border:none;box-shadow:0 1px 6px rgba(0,0,0,.55);cursor:pointer}
+.v85-range::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:#fff;border:none;box-shadow:0 1px 6px rgba(0,0,0,.55);cursor:pointer}
+.v85-range:focus-visible{outline:2px solid #FF7A00;outline-offset:6px}
+.v85-hexrow{display:flex;gap:10px;align-items:center;margin-bottom:16px}
+.v85-hexrow label{font-size:13px;font-weight:700;color:#a1a1a6;flex-shrink:0}
+.v85-hexrow input{flex:1;min-width:0;min-height:48px;border:1px solid rgba(255,255,255,.14);background:#161616;color:#f5f5f5;border-radius:12px;padding:0 12px;font-family:"IBM Plex Mono",monospace;font-size:16px;text-transform:uppercase;outline:none}
+.v85-hexrow input:focus{border-color:#FF7A00}
+.v85-sugg{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
+.v85-sugg button{width:32px;height:32px;min-width:32px;min-height:32px;border-radius:50%;border:2px solid transparent;padding:0;cursor:pointer}
+.v85-sugg button.active{border-color:#fff;box-shadow:0 0 0 2px #FF7A00}
+.v85-sugg button:focus-visible{outline:2px solid #FF7A00;outline-offset:2px}
+.v85-actions{display:flex;gap:10px}
+.v85-btn{flex:1;min-width:0;min-height:48px;border-radius:12px;font-size:15px;font-weight:800;font-family:inherit;cursor:pointer;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.07);color:#f5f5f5}
+.v85-btn.primary{background:#FF7A00;border-color:#FF7A00;color:#fff}
+.v85-btn:active{transform:scale(.98)}
+.v85-btn:focus-visible{outline:2px solid #FF7A00;outline-offset:2px}
+/* --- Dropdown --- */
+.v85-opt-list{display:flex;flex-direction:column;gap:8px;padding-bottom:4px}
+.v85-opt{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:48px;padding:0 14px;border-radius:12px;border:1px solid rgba(255,255,255,.08);background:transparent;color:#f5f5f5;font-size:15px;font-weight:600;font-family:inherit;cursor:pointer;text-align:left}
+.v85-opt:active{transform:scale(.99)}
+.v85-opt:focus-visible{outline:2px solid #FF7A00;outline-offset:2px}
+.v85-opt.sel{background:rgba(255,122,0,.14);border-color:rgba(255,122,0,.45)}
+.v85-opt .v85-check{color:#FF7A00;font-weight:800;visibility:hidden;flex-shrink:0}
+.v85-opt.sel .v85-check{visibility:visible}
+/* ===== V86: seletor de cor — Opção C (mini-prévia ao vivo) =====
+   Sheet mais baixo (66vh), mini-prévia da foto no topo, amostras numa
+   única fileira rolável, hex ao lado da amostra de cor. O dropdown
+   (.v85-sheet sem #v85ColorSheet) mantém o visual da v85. */
+#v85ColorWrap .v85-backdrop{background:rgba(0,0,0,.45)}
+#v85ColorSheet{height:66vh;max-height:66vh;background:rgba(28,28,30,.78);-webkit-backdrop-filter:blur(22px) saturate(1.4);backdrop-filter:blur(22px) saturate(1.4);border-radius:26px 26px 0 0;padding:10px 18px calc(18px + env(safe-area-inset-bottom))}
+#v85ColorSheet .v85-grab{width:38px;height:4.5px;margin:0 auto 10px}
+#v85ColorSheet .v85-sheet-head{margin-bottom:8px}
+#v85ColorSheet .v85-sheet-head h3{font-size:16.5px}
+#v85ColorSheet .v85-x{width:32px;height:32px;min-width:32px;font-size:15px}
+.v86-mini-row{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.v86-mini-photo{width:104px;height:70px;min-width:104px;border-radius:12px;border:1px solid rgba(255,255,255,.16);overflow:hidden;background:#111;display:block}
+.v86-mini-meta{display:flex;flex-direction:column;gap:5px;min-width:0;flex:1}
+.v86-mini-label{font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#6e6e73}
+.v86-mini-color{display:flex;align-items:center;gap:8px}
+.v86-mini-chip{width:30px;height:30px;min-width:30px;border-radius:50%;border:2px solid rgba(255,255,255,.25);background:#000}
+#v85ColorSheet .v86-mini-hex{width:96px;min-height:34px;border:1px solid rgba(255,255,255,.09);background:rgba(0,0,0,.45);color:#f5f5f5;border-radius:10px;padding:0 10px;font-family:"IBM Plex Mono",monospace;font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;outline:none}
+#v85ColorSheet .v86-mini-hex:focus{border-color:#FF7A00}
+#v85ColorSheet .v85-slider-row{margin-bottom:9px}
+#v85ColorSheet .v85-slider-row label{font-weight:600;margin-bottom:5px}
+#v85ColorSheet .v85-slider-row output{font-size:12.5px}
+#v85ColorSheet .v85-sugg{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:10px;padding:4px 2px 6px;margin-bottom:8px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+#v85ColorSheet .v85-sugg::-webkit-scrollbar{display:none}
+#v85ColorSheet .v85-sugg button{width:36px;height:36px;min-width:36px;min-height:36px;flex-shrink:0;border-width:2px}
+#v85ColorSheet .v85-sugg button.active{border-color:#FF7A00;box-shadow:0 0 0 2px rgba(255,122,0,.35)}
+#v85ColorSheet .v85-sugg button:active{transform:scale(.92)}
+#v85ColorSheet .v85-actions{margin-top:10px}
+#v85ColorSheet .v85-btn{min-height:46px;border-radius:14px;font-size:14.5px;background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.09)}
+#v85ColorSheet .v85-btn.primary{background:#FF7A00;border-color:#FF7A00}
 </style>
 </head>
 <body>
@@ -987,7 +1181,7 @@ html,body{overflow-x:clip;max-width:100%}
       </div>
     </div>
 
-    <div class="pf-version">Versão 1.9.24</div>
+    <div class="pf-version">Versão 1.9.27</div>
   </section>
 </div>
 
@@ -1117,12 +1311,14 @@ html,body{overflow-x:clip;max-width:100%}
       <label class="field"><span>Luminosidade <output id="oProL">0</output></span><input type="range" id="inProL" min="-100" max="100" step="1" value="0"></label>
       <div class="pro-sec-title">Split toning</div>
       <div class="pro-split-row">
+        <button type="button" class="v85-split-trig" id="v85TrigShadow" aria-label="Escolher cor das sombras"></button>
         <input type="color" id="inProSplitShadow" value="#2b4a5e" aria-label="Cor das sombras">
         <div class="pro-split-info"><b>Sombras</b><span id="proSplitShadowHex">#2B4A5E</span>
           <div class="pro-swatches" id="proShadowSwatches"></div>
         </div>
       </div>
       <div class="pro-split-row">
+        <button type="button" class="v85-split-trig" id="v85TrigHigh" aria-label="Escolher cor dos realces"></button>
         <input type="color" id="inProSplitHigh" value="#f2b879" aria-label="Cor dos realces">
         <div class="pro-split-info"><b>Realces</b><span id="proSplitHighHex">#F2B879</span>
           <div class="pro-swatches" id="proHighSwatches"></div>
@@ -1218,9 +1414,9 @@ html,body{overflow-x:clip;max-width:100%}
               <label class="field"><span>Opacidade <output id="oWmOp">72%</output></span><input type="range" id="inWmOp" min="8" max="100" value="72"></label>
             </div>
             <div class="row3">
-              <label class="field"><span>Cor do texto</span><input type="color" id="inWmColor" value="#ffffff"></label>
-              <label class="field"><span>Sombra</span><select id="inWmShadow"><option value="dark">Escura</option><option value="light">Clara</option><option value="none">Sem sombra</option></select></label>
-              <label class="field"><span>Repetir (mosaico)</span><select id="inWmRepeat"><option value="no">Não</option><option value="yes">Sim — proteção</option></select></label>
+              <label class="field"><span>Cor do texto</span><button type="button" class="v85-field-trig" id="v85TrigWmColor" aria-label="Escolher cor do texto da marca d'água"><i class="v85-dot" id="v85WmDot"></i><span class="v85-hex" id="v85WmHex">#FFFFFF</span></button><input type="color" id="inWmColor" value="#ffffff"></label>
+              <label class="field"><span>Sombra</span><button type="button" class="v85-field-trig" id="v85TrigWmShadow" aria-haspopup="dialog"><span class="v85-val">Escura</span><span class="v85-chev"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span></button><select id="inWmShadow"><option value="dark">Escura</option><option value="light">Clara</option><option value="none">Sem sombra</option></select></label>
+              <label class="field"><span>Repetir (mosaico)</span><button type="button" class="v85-field-trig" id="v85TrigWmRepeat" aria-haspopup="dialog"><span class="v85-val">Não</span><span class="v85-chev"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span></button><select id="inWmRepeat"><option value="no">Não</option><option value="yes">Sim — proteção</option></select></label>
             </div>
             <div class="section-title">Posição</div>
             <div class="posgrid" id="posGrid">
@@ -1242,7 +1438,7 @@ html,body{overflow-x:clip;max-width:100%}
     <div class="tabpane pe-formpane" hidden id="pane-export">
             <div class="section-title">Exportação</div>
             <p style="font-size:12.5px;color:var(--muted);margin:0 0 12px;line-height:1.55">A foto é sempre exportada na <b style="color:var(--text)">qualidade máxima</b> — JPG com o máximo de detalhe e PNG sem perda, sem ajuste. Escolha o formato e baixe ou compartilhe por aqui, ou pelo botão <b style="color:var(--text)">Salvar</b>.</p>
-            <label class="field" style="margin:0 0 14px"><span>Formato</span><select id="expFormat"><option value="image/jpeg">JPG — qualidade máxima</option><option value="image/png">PNG — sem perda</option></select></label>
+            <label class="field" style="margin:0 0 14px"><span>Formato</span><button type="button" class="v85-field-trig" id="v85TrigExpFormat" aria-haspopup="dialog"><span class="v85-val">JPG — qualidade máxima</span><span class="v85-chev"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span></button><select id="expFormat"><option value="image/jpeg">JPG — qualidade máxima</option><option value="image/png">PNG — sem perda</option></select></label>
             <div class="row2">
               <button class="btn exp-primary" type="button" onclick="exportImage()"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M6 11l6 6 6-6"/><path d="M4 21h16"/></svg>Baixar</button>
               <button class="btn" type="button" onclick="shareImage()"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><path d="M7 8l5-5 5 5"/><path d="M5 13v7a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7"/></svg>Compartilhar</button>
@@ -7149,6 +7345,22 @@ function proPaintPresetThumbs(){
     return;
   }
   var thumbKey=__imgToken+'|'+getFilterString(184);
+  /* BUG v84 (web v84): o wrapper de loadFile chama proPaintPresetThumbs()
+     quando #proPresets ainda não tem botões (eles só são criados no
+     primeiro proBuildPresets, ao abrir a aba Cor Pro). O caminho de
+     cache-miss pintava zero presets e mesmo assim gravava
+     __proThumbCache={key:thumbKey, byId:{}} — vazio. Na abertura da aba,
+     a chave batia, o caminho de cache-hit achava `cached` undefined pra
+     cada botão e retornava sem desenhar: miniaturas pretas pra sempre,
+     até o filtro/ajuste mudar (e trocar a chave). Defesa em dois pontos:
+     (1) hit só vale se TODOS os botões visíveis têm canvas em cache —
+     se faltar algum, invalida a chave e cai no repintar; (2) o miss só
+     grava o cache quando ao menos um preset foi pintado de fato. */
+  if(__proThumbCache.key===thumbKey){
+    var __thumbMissing=false;
+    Array.prototype.forEach.call(wrap.children, function(btn){ if(!__proThumbCache.byId[btn.dataset.preset]) __thumbMissing=true; });
+    if(__thumbMissing) __proThumbCache.key=null;
+  }
   if(__proThumbCache.key===thumbKey){
     Array.prototype.forEach.call(wrap.children, function(btn){
       var cached=__proThumbCache.byId[btn.dataset.preset]; if(!cached) return;
@@ -7200,7 +7412,10 @@ function proPaintPresetThumbs(){
     }catch(e){}
   });
   state.pro=saved;
-  __proThumbCache={ key:thumbKey, byId:fresh };
+  /* BUG v84: não grava o cache vazio — sem botões (ou sem nenhum preset
+     pintado), fresh={} envenenaria a chave atual (ver acima). Sem gravar,
+     a próxima chamada repinta normalmente quando os botões existirem. */
+  if(Object.keys(fresh).length) __proThumbCache={ key:thumbKey, byId:fresh };
 }
 function proSyncPresetUI(){
   document.querySelectorAll('#proPresets .pro-preset').forEach(function(b){ b.classList.toggle('active', !!state.pro && b.dataset.preset===state.pro.preset); });
@@ -7413,6 +7628,8 @@ function proSyncSplitUI(){
   if(oi) oi.textContent=sp.intensity; if(ob) ob.textContent=sp.balance;
   document.querySelectorAll('#proShadowSwatches .pro-swatch').forEach(function(z){ z.classList.toggle('active', z.dataset.hex===sp.shadow); });
   document.querySelectorAll('#proHighSwatches .pro-swatch').forEach(function(z){ z.classList.toggle('active', z.dataset.hex===sp.high); });
+  /* V85: sincroniza os botões-gatilho customizados com a cor atual. */
+  try{ if(window.__v85SyncSplitTriggers) window.__v85SyncSplitTriggers(); }catch(e){}
 }
 (function(){
   [['inProSplitShadow','shadow'],['inProSplitHigh','high']].forEach(function(pair){
@@ -7596,6 +7813,318 @@ peResetEdits=function(){
   try{ scheduleSavePrefs(); }catch(e){}
 };
 syncCoverUI();
+</script>
+<!-- ===== V85: sheets dos controles nativos (seletor de cor + dropdown) ===== -->
+<div class="v85-wrap" id="v85ColorWrap" hidden>
+  <div class="v85-backdrop" data-v85-cancel></div>
+  <div class="v85-sheet" role="dialog" aria-modal="true" aria-labelledby="v85ColorTitle" tabindex="-1" id="v85ColorSheet">
+    <div class="v85-grab" aria-hidden="true"></div>
+    <div class="v85-sheet-head"><h3 id="v85ColorTitle">Escolher cor</h3><button type="button" class="v85-x" id="v85ColorClose" aria-label="Fechar">✕</button></div>
+    <div class="v86-mini-row"><canvas class="v86-mini-photo" id="v86MiniPrev" width="312" height="210" aria-label="Prévia da foto com a cor aplicada"></canvas><div class="v86-mini-meta"><span class="v86-mini-label">Prévia ao vivo</span><span class="v86-mini-color"><span class="v86-mini-chip" id="v85PrevChip"></span><input type="text" class="v86-mini-hex" id="v85Hex" maxlength="7" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="#000000" aria-label="Código hexadecimal da cor"></span></div></div>
+    <div class="v85-slider-row"><label for="v85Hue">Matiz <output id="v85HueOut">0°</output></label><input type="range" class="v85-range" id="v85Hue" min="0" max="360" step="1" value="0" aria-label="Matiz"></div>
+    <div class="v85-slider-row"><label for="v85Sat">Saturação <output id="v85SatOut">0%</output></label><input type="range" class="v85-range" id="v85Sat" min="0" max="100" step="1" value="0" aria-label="Saturação"></div>
+    <div class="v85-slider-row"><label for="v85Val">Valor <output id="v85ValOut">0%</output></label><input type="range" class="v85-range" id="v85Val" min="0" max="100" step="1" value="0" aria-label="Valor"></div>
+    <div class="v85-sugg" id="v85Sugg" role="group" aria-label="Cores sugeridas"></div>
+    <div class="v85-actions"><button type="button" class="v85-btn" id="v85ColorCancel">Cancelar</button><button type="button" class="v85-btn primary" id="v85ColorSet">Definir</button></div>
+  </div>
+</div>
+<div class="v85-wrap" id="v85DropWrap" hidden>
+  <div class="v85-backdrop" data-v85-close-drop></div>
+  <div class="v85-sheet" role="dialog" aria-modal="true" aria-labelledby="v85DropTitle" tabindex="-1" id="v85DropSheet">
+    <div class="v85-grab" aria-hidden="true"></div>
+    <div class="v85-sheet-head"><h3 id="v85DropTitle">Escolher</h3><button type="button" class="v85-x" id="v85DropClose" aria-label="Fechar">✕</button></div>
+    <div class="v85-opt-list" id="v85OptList" role="listbox" aria-label="Opções"></div>
+  </div>
+</div>
+<script>
+/* ===== V85: controles nativos substituídos por componentes próprios =====
+   Arquitetura: os 6 nativos ficam escondidos no DOM como única fonte de
+   verdade do valor. A UI customizada só lê/escreve neles e dispara os
+   eventos que os listeners existentes já tratam:
+   - 'input'  = atualização ao vivo (o handler arma o histórico sozinho);
+   - 'change' = confirmação (commit + salvar preferências).
+   Atribuição programática de .value NÃO dispara eventos — o dispatch é
+   obrigatório. Cancelar restaura o valor original e dispara 'input' +
+   'change' (reverte a prévia e commita); sem mudança, não dispara nada. */
+(function(){
+'use strict';
+function $(id){ return document.getElementById(id); }
+function fire(el,type){ try{ el.dispatchEvent(new Event(type)); }catch(e){} }
+function normHex(v){
+  if(v==null) return null;
+  v=String(v).trim().replace(/^#/,'');
+  if(/^[0-9a-fA-F]{3}$/.test(v)) v=v.split('').map(function(c){ return c+c; }).join('');
+  if(!/^[0-9a-fA-F]{6}$/.test(v)) return null;
+  return '#'+v.toLowerCase();
+}
+function hexToHsv(hex){
+  var r=parseInt(hex.substr(1,2),16)/255, g=parseInt(hex.substr(3,2),16)/255, b=parseInt(hex.substr(5,2),16)/255;
+  var max=Math.max(r,g,b), min=Math.min(r,g,b), d=max-min, h=0;
+  if(d!==0){
+    if(max===r) h=((g-b)/d)%6;
+    else if(max===g) h=(b-r)/d+2;
+    else h=(r-g)/d+4;
+    h*=60; if(h<0) h+=360;
+  }
+  var s=max===0?0:d/max;
+  /* Sem arredondar: HSV inteiro perde precisão e o hex não volta exato
+     (ex.: #123456 virava #123457). O arredondamento é só p/ exibição. */
+  return { h:h, s:s*100, v:max*100 };
+}
+function hsvToHex(h,s,v){
+  s/=100; v/=100;
+  var c=v*s, x=c*(1-Math.abs(((h/60)%2)-1)), m=v-c, r=0, g=0, b=0;
+  if(h<60){ r=c; g=x; }
+  else if(h<120){ r=x; g=c; }
+  else if(h<180){ g=c; b=x; }
+  else if(h<240){ g=x; b=c; }
+  else if(h<300){ r=x; b=c; }
+  else { r=c; b=x; }
+  function p(n){ var s2=Math.round((n+m)*255).toString(16); return s2.length===1?'0'+s2:s2; }
+  return '#'+p(r)+p(g)+p(b);
+}
+
+/* ---------- infra das sheets ---------- */
+function showWrap(wrap, sheet){
+  wrap.hidden=false;
+  void wrap.offsetWidth; /* reflow para a transição de entrada rodar */
+  wrap.classList.add('open');
+  setTimeout(function(){ try{ sheet.focus(); }catch(e){} }, 60);
+}
+function hideWrap(wrap){
+  wrap.classList.remove('open');
+  setTimeout(function(){ wrap.hidden=true; }, 230);
+}
+
+/* ---------- seletor de cor ---------- */
+var V85_SUGG=['#2e4a5e','#e8b07d','#ff8c42','#f5d5a8','#efc39a','#d89a6a','#4a90d9','#87ceeb','#0f5e5c','#274b63','#3a2e22','#7a4a21','#b03a2e','#5b2a86','#ffffff','#000000'];
+var colorWrap=$('v85ColorWrap'), colorSheet=$('v85ColorSheet');
+var hueEl=$('v85Hue'), satEl=$('v85Sat'), valEl=$('v85Val'), hexEl=$('v85Hex');
+var hueOut=$('v85HueOut'), satOut=$('v85SatOut'), valOut=$('v85ValOut');
+var prevChip=$('v85PrevChip');
+var cur={ el:null, trig:null, orig:'', h:0, s:0, v:0 };
+
+function colorTrackBackgrounds(){
+  hueEl.style.background='linear-gradient(90deg,#ff0000,#ffff00,#00ff00,#00ffff,#0000ff,#ff00ff,#ff0000)';
+  satEl.style.background='linear-gradient(90deg,'+hsvToHex(cur.h,0,cur.v)+','+hsvToHex(cur.h,100,cur.v)+')';
+  valEl.style.background='linear-gradient(90deg,#000000,'+hsvToHex(cur.h,cur.s,100)+')';
+}
+function syncColorUI(){
+  hueEl.value=Math.round(cur.h); satEl.value=Math.round(cur.s); valEl.value=Math.round(cur.v);
+  hueOut.textContent=Math.round(cur.h)+'°'; satOut.textContent=Math.round(cur.s)+'%'; valOut.textContent=Math.round(cur.v)+'%';
+  var hex=hsvToHex(cur.h,cur.s,cur.v);
+  prevChip.style.background=hex;
+  if(document.activeElement!==hexEl) hexEl.value=hex.toUpperCase();
+  colorTrackBackgrounds();
+  var btns=$('v85Sugg').children;
+  for(var i=0;i<btns.length;i++){ btns[i].classList.toggle('active', btns[i].dataset.hex===hex); }
+}
+/* ---------- V86 (Opção C): mini-prévia ao vivo da foto ----------
+   Espelha o canvas principal (#peCanvas) — que já renderiza a foto com
+   o efeito da cor aplicado (split toning / marca d'água) — num canvas
+   pequeno dentro do sheet. O #peFxCanvas é só o overlay de guias das
+   ferramentas e NÃO entra na miniatura. Só pinta durante a interação. */
+var miniCv=$('v86MiniPrev'), miniCtx=miniCv?miniCv.getContext('2d'):null;
+function paintMini(){
+  var pc=$('peCanvas');
+  if(!miniCtx||!pc||!pc.width||!pc.height) return;
+  var mw=miniCv.width, mh=miniCv.height, sw=pc.width, sh=pc.height;
+  var s=Math.max(mw/sw, mh/sh), dw=sw*s, dh=sh*s;
+  miniCtx.drawImage(pc,(mw-dw)/2,(mh-dh)/2,dw,dh);
+}
+function paintMiniSoon(){
+  /* O render principal é assíncrono (rAF): 2 quadros garantem que o
+     canvas já foi redesenhado com a cor nova antes de espelhar. */
+  requestAnimationFrame(function(){ requestAnimationFrame(paintMini); });
+}
+function applyLive(){
+  var hex=hsvToHex(cur.h,cur.s,cur.v);
+  syncColorUI();
+  if(cur.el && cur.el.value.toLowerCase()!==hex){ cur.el.value=hex; fire(cur.el,'input'); }
+  paintMiniSoon();
+}
+function openColor(nativeId, trig, title){
+  var el=$(nativeId); if(!el) return;
+  cur.el=el; cur.trig=trig||null;
+  cur.orig=(el.value||'#000000').toLowerCase();
+  var hsv=hexToHsv(normHex(cur.orig)||'#000000');
+  cur.h=hsv.h; cur.s=hsv.s; cur.v=hsv.v;
+  $('v85ColorTitle').textContent=title;
+  syncColorUI();
+  paintMini();
+  showWrap(colorWrap, colorSheet);
+  if(trig) trig.classList.add('open');
+}
+function closeColor(commit){
+  if(!cur.el) return;
+  if(commit===false){
+    /* Cancelar: reverte a prévia só se algo mudou; sem mudança, silêncio. */
+    if(cur.el.value.toLowerCase()!==cur.orig){
+      cur.el.value=cur.orig; fire(cur.el,'input'); fire(cur.el,'change');
+    }
+  }else{
+    fire(cur.el,'change');
+  }
+  hideWrap(colorWrap);
+  if(cur.trig){ cur.trig.classList.remove('open'); try{ cur.trig.focus(); }catch(e){} }
+  cur.el=null; cur.trig=null;
+}
+
+hueEl.addEventListener('input', function(){ cur.h=parseInt(hueEl.value,10)||0; applyLive(); });
+satEl.addEventListener('input', function(){ cur.s=parseInt(satEl.value,10)||0; applyLive(); });
+valEl.addEventListener('input', function(){ cur.v=parseInt(valEl.value,10)||0; applyLive(); });
+hexEl.addEventListener('input', function(){
+  /* Ao digitar, só aceita hex completo de 6 dígitos (evita saltos no meio
+     da digitação, ex.: "#ff0" virando amarelo antes de terminar). */
+  var raw=String(hexEl.value||'').trim().replace(/^#/,'');
+  if(!/^[0-9a-fA-F]{6}$/.test(raw)) return;
+  var hsv=hexToHsv('#'+raw.toLowerCase());
+  cur.h=hsv.h; cur.s=hsv.s; cur.v=hsv.v;
+  applyLive();
+});
+hexEl.addEventListener('change', function(){
+  /* Ao confirmar o campo (Enter/blur), aceita também o formato curto #rgb. */
+  var h=normHex(hexEl.value);
+  if(!h) { hexEl.value=hsvToHex(cur.h,cur.s,cur.v).toUpperCase(); return; }
+  var hsv=hexToHsv(h);
+  cur.h=hsv.h; cur.s=hsv.s; cur.v=hsv.v;
+  applyLive();
+});
+$('v85ColorSet').addEventListener('click', function(){ closeColor(true); });
+$('v85ColorCancel').addEventListener('click', function(){ closeColor(false); });
+$('v85ColorClose').addEventListener('click', function(){ closeColor(false); });
+colorWrap.querySelector('[data-v85-cancel]').addEventListener('click', function(){ closeColor(false); });
+
+/* Cores sugeridas (12 tons úteis, incluindo os defaults de split toning). */
+(function(){
+  var sugg=$('v85Sugg');
+  V85_SUGG.forEach(function(hex){
+    var b=document.createElement('button');
+    b.type='button'; b.dataset.hex=hex; b.style.background=hex;
+    b.setAttribute('aria-label','Cor '+hex);
+    b.addEventListener('click', function(){
+      var hsv=hexToHsv(hex);
+      cur.h=hsv.h; cur.s=hsv.s; cur.v=hsv.v;
+      applyLive();
+    });
+    sugg.appendChild(b);
+  });
+})();
+
+/* ---------- dropdown ---------- */
+var dropWrap=$('v85DropWrap'), dropSheet=$('v85DropSheet');
+var dropCur={ el:null, trig:null };
+function openDrop(nativeId, trig, title){
+  var el=$(nativeId); if(!el) return;
+  dropCur.el=el; dropCur.trig=trig||null;
+  $('v85DropTitle').textContent=title;
+  var list=$('v85OptList');
+  list.innerHTML='';
+  for(var i=0;i<el.options.length;i++){
+    (function(opt){
+      var b=document.createElement('button');
+      b.type='button';
+      b.className='v85-opt'+(opt.selected?' sel':'');
+      b.setAttribute('role','option');
+      b.setAttribute('aria-selected', opt.selected?'true':'false');
+      var s=document.createElement('span'); s.textContent=opt.textContent; b.appendChild(s);
+      var c=document.createElement('span'); c.className='v85-check'; c.textContent='✓'; c.setAttribute('aria-hidden','true'); b.appendChild(c);
+      b.addEventListener('click', function(){ chooseDrop(opt.value); });
+      list.appendChild(b);
+    })(el.options[i]);
+  }
+  showWrap(dropWrap, dropSheet);
+  if(trig) trig.classList.add('open');
+}
+function chooseDrop(val){
+  var el=dropCur.el;
+  if(!el){ closeDrop(); return; }
+  if(el.value===val){ closeDrop(); return; } /* mesma opção: só fecha */
+  el.value=val; fire(el,'input'); fire(el,'change');
+  syncDropTrigger(el);
+  closeDrop();
+}
+function closeDrop(){
+  hideWrap(dropWrap);
+  if(dropCur.trig){ dropCur.trig.classList.remove('open'); try{ dropCur.trig.focus(); }catch(e){} }
+  dropCur.el=null; dropCur.trig=null;
+}
+$('v85DropClose').addEventListener('click', closeDrop);
+dropWrap.querySelector('[data-v85-close-drop]').addEventListener('click', closeDrop);
+
+/* ---------- sincronização dos gatilhos com os nativos ---------- */
+function syncSplitTriggers(){
+  [['inProSplitShadow','v85TrigShadow'],['inProSplitHigh','v85TrigHigh']].forEach(function(p){
+    var el=$(p[0]), t=$(p[1]);
+    if(el&&t) t.style.background=el.value;
+  });
+}
+function syncWmColor(){
+  var el=$('inWmColor'), d=$('v85WmDot'), h=$('v85WmHex');
+  if(el&&d) d.style.background=el.value;
+  if(el&&h) h.textContent=String(el.value).toUpperCase();
+}
+function syncDropTrigger(el){
+  var map={ inWmShadow:'v85TrigWmShadow', inWmRepeat:'v85TrigWmRepeat', expFormat:'v85TrigExpFormat' };
+  var t=$(map[el.id]); if(!t) return;
+  var opt=el.options[el.selectedIndex];
+  var lab=t.querySelector('.v85-val');
+  if(opt&&lab) lab.textContent=opt.textContent;
+}
+/* Hook chamado por proSyncSplitUI() (amostras, presets, Redefinir, etc.). */
+window.__v85SyncSplitTriggers=syncSplitTriggers;
+
+[['inProSplitShadow'],['inProSplitHigh']].forEach(function(p){
+  var el=$(p[0]); if(!el) return;
+  el.addEventListener('input', syncSplitTriggers);
+  el.addEventListener('change', syncSplitTriggers);
+});
+(function(){
+  var el=$('inWmColor'); if(!el) return;
+  el.addEventListener('input', syncWmColor);
+  el.addEventListener('change', syncWmColor);
+})();
+['inWmShadow','inWmRepeat','expFormat'].forEach(function(id){
+  var el=$(id); if(!el) return;
+  el.addEventListener('input', function(){ syncDropTrigger(el); });
+  el.addEventListener('change', function(){ syncDropTrigger(el); });
+});
+
+/* ---------- gatilhos ---------- */
+function bindTrig(trigId, fn){
+  var t=$(trigId); if(!t) return;
+  t.addEventListener('click', function(e){ e.preventDefault(); fn(t); });
+}
+bindTrig('v85TrigShadow', function(t){ openColor('inProSplitShadow', t, 'Cor das sombras'); });
+bindTrig('v85TrigHigh', function(t){ openColor('inProSplitHigh', t, 'Cor dos realces'); });
+bindTrig('v85TrigWmColor', function(t){ openColor('inWmColor', t, 'Cor do texto da marca d\u2019água'); });
+bindTrig('v85TrigWmShadow', function(t){ openDrop('inWmShadow', t, 'Sombra'); });
+bindTrig('v85TrigWmRepeat', function(t){ openDrop('inWmRepeat', t, 'Repetir (mosaico)'); });
+bindTrig('v85TrigExpFormat', function(t){ openDrop('expFormat', t, 'Formato'); });
+
+/* ---------- Escape fecha a sheet aberta ---------- */
+document.addEventListener('keydown', function(e){
+  if(e.key!=='Escape') return;
+  if(!colorWrap.hidden) closeColor(false);
+  else if(!dropWrap.hidden) closeDrop();
+});
+
+/* ---------- trava do menu de contexto (exigência do Flavio) ----------
+   Long-press em texto da interface não abre mais "Copiar / Compartilhar /
+   Selecionar tudo". Campos de digitação mantêm o menu (colar etc.). */
+document.addEventListener('contextmenu', function(e){
+  var t=e.target;
+  if(t && typeof t.closest==='function' && t.closest('input,textarea,[contenteditable]')) return;
+  e.preventDefault();
+}, true);
+
+/* ---------- estado inicial (valores já restaurados por loadPrefs) ---------- */
+syncSplitTriggers();
+syncWmColor();
+['inWmShadow','inWmRepeat','expFormat'].forEach(function(id){
+  var el=$(id); if(el) syncDropTrigger(el);
+});
+})();
 </script>
 </body>
 </html>
