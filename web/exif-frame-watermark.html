@@ -793,6 +793,7 @@ html,body{overflow-x:clip;max-width:100%}
 .pro-curve-wrap{background:#101010;border:1px solid #262626;border-radius:14px;padding:10px}
 #proCurveCanvas{width:100%;height:190px;display:block;touch-action:none;cursor:crosshair;border-radius:8px;background:#0a0a0a}
 .pro-hint{font-size:12px;color:#8a8a8a;line-height:1.55;margin:8px 0 0}
+.pro-curve-warn{color:#ffb020;font-weight:600}
 /* HSL */
 .pro-hsl-dots{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:4px 2px 6px}
 .pro-hsl-dots::-webkit-scrollbar{display:none}
@@ -986,7 +987,7 @@ html,body{overflow-x:clip;max-width:100%}
       </div>
     </div>
 
-    <div class="pf-version">Versão 1.9.18</div>
+    <div class="pf-version">Versão 1.9.24</div>
   </section>
 </div>
 
@@ -1106,6 +1107,7 @@ html,body{overflow-x:clip;max-width:100%}
         <button type="button" class="pro-chip" data-proch="b"><i style="background:#4d8dff"></i>B</button>
       </div>
       <div class="pro-curve-wrap"><canvas id="proCurveCanvas" width="640" height="380" aria-label="Gráfico de curvas — arraste os pontos para ajustar"></canvas></div>
+      <p class="pro-hint pro-curve-warn" id="proCurveWarn" hidden></p>
       <p class="pro-hint">Arraste um ponto pra ajustar. Toque na linha pra criar um ponto novo e toque duas vezes num ponto pra apagar (as pontas ficam).</p>
       <div class="pro-sec-title">HSL</div>
       <div class="pro-hsl-dots" id="proHslDots" role="group" aria-label="Cor do HSL"></div>
@@ -1314,6 +1316,11 @@ html,body{overflow-x:clip;max-width:100%}
 <script>
 var state = {
   img: null, fileName: '', fileSize: 0, origW:0, origH:0,
+  /* V78 (EST-01): dimensões ORIGINAIS do arquivo (pra exibição e pro
+     aviso de redução) e se a decodificação foi limitada pelo teto.
+     origW/H continuam sendo as dimensões da imagem DECODIFICADA (a
+     resolução de trabalho — ver o bloco EST-01 antes de loadFile). */
+  srcW:0, srcH:0, decodedCapped:false,
   frame: 'white', crop: 'free', rotation: 0, fineRot: 0, flipH:false, flipV:false,
   filterPreset: 'none', filterTC: {}, wmPos: 'br',
   logoBrand: null, logoVer: 'dark', logoSize: 46, logoOp: 100, logoPos: 'left', frameBg: null,
@@ -1348,11 +1355,20 @@ var ctx = null;
 try{ ctx = canvas.getContext('2d'); }catch(e){ ctx = null; }
 var __filterSupported = (function(){ try{ var c=document.createElement('canvas'); var x=c.getContext('2d'); x.filter='brightness(101%)'; return x.filter!=='none' && x.filter!==''; }catch(e){ return false; } })();
 var __renderQueued=false;
+var __renderRafId=0; // EXP-13 (v83): id do rAF de scheduleRender, pra __flushPendingRenders poder cancelá-lo
 function scheduleRender(){
   /* V77: durante a interação, o render principal é adiado p/ o fim do
      gesto (__endInteraction) — a prévia reduzida já mostra o ajuste. */
-  if(__peInteracting){ __mainDeferred=true; return; }
-  if(__renderQueued) return; __renderQueued=true; requestAnimationFrame(function(){ __renderQueued=false; try{render();}catch(e){} });
+  if(__peInteracting){
+    __mainDeferred=true;
+    /* DES-03 (v79): em form-mode a prévia é a cópia do canvas principal
+       (__peRenderNow, ramo form-mode) — sem um render reduzido aqui, ela
+       congelaria no último quadro do gesto. Renderiza a moldura em baixa
+       resolução durante o gesto; na soltura o principal volta a cheio. */
+    if(__isFormMode()) __scheduleFormPreviewRender();
+    return;
+  }
+  if(__renderQueued) return; __renderQueued=true; __renderRafId=requestAnimationFrame(function(){ __renderRafId=0; __renderQueued=false; try{render();}catch(e){} });
 }
 function getMaxEdge(){ try{ var m=navigator.deviceMemory||4; if(m<=2) return 1800; if(m<=4) return 2200; return 2600; }catch(e){ return 2200; } }
 
@@ -1381,8 +1397,11 @@ function getMaxEdge(){ try{ var m=navigator.deviceMemory||4; if(m<=2) return 180
      criado do zero a cada render) e o resultado pós-efeitos é cacheado
      por uma chave de todos os parâmetros que o afetam: trocar só a
      moldura/logo/texto não refaz o processamento da foto.
-   A exportação NÃO muda: usa o canvas principal em resolução cheia,
-   com os mesmos pixels da v76 para os mesmos ajustes.
+   A exportação (v78, EXP-01) NÃO usa mais o canvas principal: renderiza
+   a moldura completa em resolução original num canvas offscreen, só no
+   caminho de exportar (getExportFile/__renderExportCanvas), com fallback
+   para o canvas principal se o full-res falhar. Os pixels da prévia são
+   os mesmos da v76/v77 para os mesmos ajustes.
    ATENÇÃO (outros trabalhos na mesma área): qualquer estado novo que
    afete os pixels da foto desenhada em peRender/renderInner TEM que
    entrar em __photoBaseKey() ou __offFxKeyTail() — senão o cache
@@ -1397,9 +1416,12 @@ var __peRafPending=false;  // rAF da prévia já agendado
 var __imgToken=0;          // incrementado a cada foto nova (invalida caches)
 var __maskVersion=0;       // incrementado a cada mudança na máscara do pincel
 var __loadedImgUrl=null;   // blob URL da foto atual (revogada ao trocar de foto)
+var __loadSeq=0;       // EST-02 (v79): sequência de loadFile — só o load mais recente pode concluir
 var __peBase={ key:null, edge:0, cv:null }; // base pré-efeitos da prévia
 var __offWork=null;        // canvas de trabalho do render principal (reutilizado)
 var __offCache={ key:null }; // chave do último `off` pós-efeitos
+var __offWorkLo=null;      // DES-03 (v79): `off` reduzido do gesto em form-mode (slot próprio)
+var __offCacheLo={ key:null };
 var __lfPerf={ pe:[], main:[] }; // probe de tempos (até 120 entradas cada)
 function __lfPerfPush(arr, e){ arr.push(e); if(arr.length>120) arr.shift(); }
 /* Chave da base da foto: tudo que afeta o drawImage + filtro + vinheta.
@@ -1420,13 +1442,49 @@ function __offFxKeyTail(){
     +'|'+state.radX+'|'+state.radY+'|'+state.radR+'|'+(state.brushSize||0)+'|'+__maskVersion
     +'|'+(parseInt(($('inGrain')||{}).value)||0);
 }
-function __beginInteraction(){ if(__peInteracting) return; __peInteracting=true; }
-function __endInteraction(){
+/* EST-05 (v81): __peInteracting era um booleano unico — o fim de um
+   gesto desligava a interacao de outro gesto ainda ativo (ex.: soltar o
+   slider A enquanto o dedo ainda arrasta o slider B), voltando o render
+   em resolucao cheia no meio do arraste. Agora e um conjunto de
+   interacoes ativas por token (um por controle/gesto): __begin com o
+   mesmo token e idempotente — os handlers de 'input' disparam a cada
+   tick do arraste, e um contador ingenuo inflaria e travaria — e __end
+   so finaliza quando o conjunto esvazia. __peInteracting continua como
+   booleano derivado (lido por render() e __scheduleFormPreviewRender).
+   Timeout de seguranca (15 s sem begin novo) destrava tudo caso um end
+   se perca — sem ele, um pointercancel sem handler deixaria o app preso
+   em "interagindo" (previa reduzida para sempre). */
+var __peTokens={};
+var __peInteractTimer=null;
+function __peInteractCount(){ var n=0; for(var k in __peTokens) n++; return n; }
+function __beginInteraction(tok){
+  tok=tok||'default';
+  if(!__peTokens[tok]){ __peTokens[tok]=1; __peInteracting=true; }
+  try{ if(__peInteractTimer) clearTimeout(__peInteractTimer); }catch(e){}
+  __peInteractTimer=setTimeout(function(){
+    if(__peInteractCount()>0){ __peForceEndInteraction(); }
+  }, 15000);
+}
+function __finishInteraction(){
   if(!__peInteracting && !__mainDeferred && !__peDirty) return;
   __peInteracting=false;
+  /* DES-04 (v81): o 2º arraste começava no edge que o anterior deixou
+     (ex.: 480, borrado) e subia reconstruindo a base a cada degrau — a
+     prévia cheia da soltura já é 1400 px, então o próximo gesto recomeça
+     do alvo inicial de arraste (800 px). */
+  __peCurEdge=__peDragEdge0;
   __peDirty=false; // um render reduzido pendente não deve sobrescrever o cheio
   if(__mainDeferred){ __mainDeferred=false; try{ render(); }catch(e){} }
   try{ peRender(); }catch(e){} // prévia cheia (1400px) + overlay
+}
+function __endInteraction(tok){
+  if(tok) delete __peTokens[tok]; else delete __peTokens['default'];
+  if(__peInteractCount()>0) return; /* outra interacao ainda ativa */
+  __finishInteraction();
+}
+function __peForceEndInteraction(){
+  for(var k in __peTokens) delete __peTokens[k];
+  __finishInteraction();
 }
 function __peRequestRender(){
   __peDirty=true;
@@ -1443,15 +1501,59 @@ function __peRequestRender(){
 function __flushPendingRenders(){
   // Exportação / qualquer caminho que precise do canvas principal fresco:
   // se há render adiado, executa agora (síncrono, resolução cheia).
-  if(__mainDeferred || __peInteracting){ __endInteraction(); }
+  if(__mainDeferred || __peInteracting){ __peForceEndInteraction(); }
+  /* EXP-13 (v83): um rAF comum pendente (scheduleRender de um slider,
+     ~16 ms) não era descarregado — a exportação podia sair com o quadro
+     anterior ao último ajuste (o full-res cai pro canvas principal
+     quando __renderExportCanvas falha). Descarrega agora, síncrono, e
+     cancela o rAF pra não renderizar duas vezes. */
+  if(__renderQueued){
+    __renderQueued=false;
+    if(__renderRafId){ try{ cancelAnimationFrame(__renderRafId); }catch(e){} __renderRafId=0; }
+    try{ render(); }catch(e){}
+  }
+}
+/* DES-03 (v79): prévia reduzida durante gestos em form-mode — a prévia
+   com moldura é a cópia do canvas principal, então sem um render reduzido
+   aqui ela congelaria no último quadro do gesto. */
+var __formPreviewEdge=900;   // lado maior da foto no render reduzido do gesto
+var __formRenderQueued=false;
+function __isFormMode(){ var p=$('photoEditor'); return !!(p && p.classList.contains('open') && p.classList.contains('form-mode')); }
+function __scheduleFormPreviewRender(){
+  if(__formRenderQueued) return; __formRenderQueued=true;
+  requestAnimationFrame(function(){
+    __formRenderQueued=false;
+    /* Só vale durante o gesto: se a interação já terminou (ou a seção
+       mudou), o render cheio da soltura já cuidou do canvas — um render
+       reduzido tardio encolheria o principal à toa. */
+    if(!__peInteracting || !__isFormMode() || !state.img) return;
+    try{ renderInner(__formPreviewEdge); }catch(e){}
+  });
 }
 function __lfInvalidateCaches(){
   __imgToken++; __maskVersion++;
-  __peBase.key=null; __peBase.cv=null; __offCache.key=null;
+  __peBase.key=null; __peBase.cv=null; __peBase.px=null; __offCache.key=null; __offCacheLo.key=null;
   if(__offWork){ try{ __offWork.width=0; __offWork.height=0; }catch(e){} __offWork=null; }
+  if(__offWorkLo){ try{ __offWorkLo.width=0; __offWorkLo.height=0; }catch(e){} __offWorkLo=null; }
   __peCurEdge=__peDragEdge0;
 }
-function withTimeout(p, ms){ return Promise.race([p, new Promise(function(_,rej){ setTimeout(function(){rej(new Error('timeout'))}, ms); })]); }
+/* EST-09 (v83): o timeout da race NÃO cancela o exifr.parse — a promise
+   dele continua até resolver, segurando o arquivo/memória, e o timer do
+   timeout ficava pendurado mesmo quando a promise vencia antes. Agora o
+   timer é limpo quando a promise resolve primeiro, e o resultado tardio
+   (depois do timeout) é descartado explicitamente pelo sumidouro abaixo:
+   a race já resolveu, então nada o consome — o exifr não tem
+   cancelamento real, e o descarte do valor é o máximo possível. O
+   descarte do load obsoleto está nos awaits do loadFile (token __loadSeq
+   antes do apply). */
+function withTimeout(p, ms){
+  var timer=null, settled=false;
+  var timeout=new Promise(function(_,rej){ timer=setTimeout(function(){ if(!settled){ settled=true; rej(new Error('timeout')); } }, ms); });
+  if(p && typeof p.then==='function'){
+    p.then(function(){ settled=true; if(timer){ clearTimeout(timer); timer=null; } }, function(){ settled=true; if(timer){ clearTimeout(timer); timer=null; } });
+  }
+  return Promise.race([p, timeout]);
+}
 function $(id){ return document.getElementById(id); }
 function showToast(msg){ var t=$('toast'); t.textContent=msg; t.classList.add('show'); setTimeout(function(){t.classList.remove('show')},2600); }
 function fmtSize(b){ if(!b) return ''; return b>1048576 ? (b/1048576).toFixed(1)+' MB' : Math.round(b/1024)+' KB'; }
@@ -1558,19 +1660,38 @@ function updateOutputs(){
   $('oWmSize').textContent=$('inWmSize').value; $('oWmOp').textContent=$('inWmOp').value+'%';
 }
 ['inBright','inContrast','inSat','inTemp','inVig','inBlur','inGrain','inPad','inExifSize','inWmSize','inWmOp','inAuthor','inCaption','inWmText'].forEach(function(id){
-  var el=$(id); if(el) el.addEventListener('input', function(){ updateOutputs(); if(id==='inAuthor'){var sa=$('setAuthor'); if(sa&&document.activeElement!==sa) sa.value=$('inAuthor').value;} if(id==='inWmText'){var sw=$('setWmText'); if(sw&&document.activeElement!==sw) sw.value=$('inWmText').value;} scheduleRender(); });
+  var el=$(id); if(!el) return;
+  /* DES-03 (v79): os controles visíveis desta lista (inPad, inExifSize,
+     inWmSize, inWmOp e os textos) vivem nas abas de form-mode e antes
+     chamavam scheduleRender() sem interação: cada tick rodava o principal
+     em resolução cheia. Agora o gesto abre a interação (principal adiado
+     + prévia reduzida a 900 px) e a soltura/blur/pointerup fecha (principal
+     cheio). Os controles ocultos (inBright etc.) são pilotados pelo
+     peSlider, que já tem seu próprio begin/end — estes listeners nunca
+     disparam por eles (atribuição programática não dispara 'input'). */
+  el.addEventListener('input', function(){ __beginInteraction('form:'+id); updateOutputs(); if(id==='inAuthor'){var sa=$('setAuthor'); if(sa&&document.activeElement!==sa) sa.value=$('inAuthor').value;} if(id==='inWmText'){var sw=$('setWmText'); if(sw&&document.activeElement!==sw) sw.value=$('inWmText').value;} scheduleRender(); });
+  el.addEventListener('change', function(){ try{ __endInteraction('form:'+id); }catch(e){} });
+  el.addEventListener('blur', function(){ try{ __endInteraction('form:'+id); }catch(e){} });
+  el.addEventListener('pointerup', function(){ try{ __endInteraction('form:'+id); }catch(e){} });
+  el.addEventListener('pointercancel', function(){ try{ __endInteraction('form:'+id); }catch(e){} });
 });
 ['optShowExif','optShowDate','optShowLoc','optShowAuthor','optWmOn','inWmColor','inWmShadow','inWmRepeat'].forEach(function(id){
   var el=$(id); if(el) el.addEventListener('change', render);
 });
 ['exCamera','exAperture','exShutter','exIso','exFocal','exDate','exLocation'].forEach(function(id){
   $(id).addEventListener('input', syncManualExif);
+  /* DES-03 (v79): digitação em form-mode — fecha o gesto na saída do campo. */
+  $(id).addEventListener('change', function(){ try{ __endInteraction('manualExif'); }catch(e){} });
+  $(id).addEventListener('blur', function(){ try{ __endInteraction('manualExif'); }catch(e){} });
 });
 function syncManualExif(){
   state.exif.camera=$('exCamera').value;
   state.exif.aperture=$('exAperture').value; state.exif.shutter=$('exShutter').value;
   state.exif.iso=$('exIso').value; state.exif.focal=$('exFocal').value; state.exif.focalReal=''; state.exif.focal35=''; state.exif.date=$('exDate').value; var _loc=$('exLocation'); state.exif.location=_loc?_loc.value:'';
-  render();
+  /* DES-03 (v79): antes era render() síncrono em resolução cheia por
+     tecla digitada; agora abre a interação e adia o principal (a prévia
+     reduzida do gesto mostra o texto), como os demais controles do form. */
+  __beginInteraction('manualExif'); scheduleRender();
 }
 
 // File handling
@@ -1606,20 +1727,39 @@ async function parseExifFallback(file){
     while(off+4<v.byteLength){
       var marker=v.getUint16(off); var len=v.getUint16(off+2);
       if(marker===0xFFE1 && v.getUint32(off+4)===0x45786966){
-        var tiff=off+10; var le=v.getUint16(tiff)===0x4949; var g16=function(o){return v.getUint16(o,le)}; var g32=function(o){return v.getUint32(o,le)};
-        var readStr=function(o,n){var s='';for(var i=0;i<n;i++){var c=v.getUint8(o+i);if(!c)break;s+=String.fromCharCode(c);}return s.trim();};
-        var valStr=function(e){var t=g16(e+2),c=g32(e+4),o=g32(e+8);if(t===2){var p=c<=4?e+8:tiff+o;return readStr(p,c);}return '';};
-        var valNum=function(e){var t=g16(e+2),cnt=g32(e+4),o=g32(e+8);if(t===5){var p=tiff+o;var a=g32(p),b=g32(p+4);return b?a/b:0;}if(t===10){var p2=tiff+o;var a2=v.getInt32(p2,le),b2=v.getInt32(p2+4,le);return b2?a2/b2:0;}if(t===3){return cnt<=2?g16(e+8):g16(tiff+o);}if(t===4){return cnt<=1?o:g32(tiff+o);}if(t===9){return cnt<=1?v.getInt32(e+8,le):v.getInt32(tiff+o,le);}if(t===1||t===7){return v.getUint8(e+8);}return o;};
-        var scan=function(ifdOff,want){var out={};if(!ifdOff)return out;var n=g16(tiff+ifdOff);for(var i=0;i<n&&i<80;i++){var e=tiff+ifdOff+2+i*12;var tag=g16(e);if(want[tag])out[tag]=(want[tag]==='s'?valStr(e):valNum(e));}return out;};
-        var ifd0=scan(g32(tiff+4),{0x010F:'s',0x0110:'s',0x8769:'n'});
-        var exifOff=ifd0[0x8769]||0; var ex=scan(exifOff,{0x829A:'n',0x829D:'n',0x8827:'n',0x9003:'s',0x920A:'n',0xA405:'n',0xA434:'s'});
-        var dstr=ex[0x9003]||''; var dt=null; if(dstr){var m=dstr.match(/(\d{4}):(\d{2}):(\d{2})(?:\s+(\d{2}):(\d{2})(?::(\d{2}))?)?/); if(m) dt=new Date(+m[1],+m[2]-1,+m[3],+(m[4]||0),+(m[5]||0),+(m[6]||0));}
-        return {Make:ifd0[0x010F]||'',Model:ifd0[0x0110]||'',LensModel:ex[0xA434]||'',FNumber:ex[0x829D]||0,ExposureTime:ex[0x829A]||0,ISO:ex[0x8827]||0,FocalLength:ex[0x920A]||0,FocalLengthIn35mmFilm:ex[0xA405]||0,DateTimeOriginal:dt};
+        return parseExifTiffData(v, off+10);
       }
       if(!len||len<2) break; off+=2+len;
     }
   }catch(e){}
   return null;
+}
+/* Lê os campos da moldura de um TIFF (DataView + offset base do TIFF).
+   Extraído de parseExifFallback (V79, EXP-02) sem mudar a lógica: o
+   mesmo parser agora serve também pro TIFF puro extraído de HEIC/AVIF/
+   PNG/WebP, via __lfParseTiffBytes. */
+function parseExifTiffData(v, tiff){
+  try{
+    var le=v.getUint16(tiff)===0x4949; var g16=function(o){return v.getUint16(o,le)}; var g32=function(o){return v.getUint32(o,le)};
+    var readStr=function(o,n){var s='';for(var i=0;i<n;i++){var c=v.getUint8(o+i);if(!c)break;s+=String.fromCharCode(c);}return s.trim();};
+    var valStr=function(e){var t=g16(e+2),c=g32(e+4),o=g32(e+8);if(t===2){var p=c<=4?e+8:tiff+o;return readStr(p,c);}return '';};
+    var valNum=function(e){var t=g16(e+2),cnt=g32(e+4),o=g32(e+8);if(t===5){var p=tiff+o;var a=g32(p),b=g32(p+4);return b?a/b:0;}if(t===10){var p2=tiff+o;var a2=v.getInt32(p2,le),b2=v.getInt32(p2+4,le);return b2?a2/b2:0;}if(t===3){return cnt<=2?g16(e+8):g16(tiff+o);}if(t===4){return cnt<=1?o:g32(tiff+o);}if(t===9){return cnt<=1?v.getInt32(e+8,le):v.getInt32(tiff+o,le);}if(t===1||t===7){return v.getUint8(e+8);}return o;};
+    var scan=function(ifdOff,want){var out={};if(!ifdOff)return out;var n=g16(tiff+ifdOff);for(var i=0;i<n&&i<80;i++){var e=tiff+ifdOff+2+i*12;var tag=g16(e);if(want[tag])out[tag]=(want[tag]==='s'?valStr(e):valNum(e));}return out;};
+    var ifd0=scan(g32(tiff+4),{0x010F:'s',0x0110:'s',0x8769:'n'});
+    var exifOff=ifd0[0x8769]||0; var ex=scan(exifOff,{0x829A:'n',0x829D:'n',0x8827:'n',0x9003:'s',0x920A:'n',0xA405:'n',0xA434:'s'});
+    var dstr=ex[0x9003]||''; var dt=null; if(dstr){var m=dstr.match(/(\d{4}):(\d{2}):(\d{2})(?:\s+(\d{2}):(\d{2})(?::(\d{2}))?)?/); if(m) dt=new Date(+m[1],+m[2]-1,+m[3],+(m[4]||0),+(m[5]||0),+(m[6]||0));}
+    return {Make:ifd0[0x010F]||'',Model:ifd0[0x0110]||'',LensModel:ex[0xA434]||'',FNumber:ex[0x829D]||0,ExposureTime:ex[0x829A]||0,ISO:ex[0x8827]||0,FocalLength:ex[0x920A]||0,FocalLengthIn35mmFilm:ex[0xA405]||0,DateTimeOriginal:dt};
+  }catch(e){ return null; }
+}
+/* Versão do fallback pra TIFF puro (Uint8Array): valida o magic e lê a
+   partir do offset 0. Usado quando o exifr não está disponível. */
+function __lfParseTiffBytes(tiff){
+  try{
+    if(!tiff||tiff.length<8) return null;
+    if(!((tiff[0]===0x49&&tiff[1]===0x49&&tiff[2]===0x2A&&tiff[3]===0x00)||(tiff[0]===0x4D&&tiff[1]===0x4D&&tiff[2]===0x00&&tiff[3]===0x2A))) return null;
+    var v=new DataView(tiff.buffer, tiff.byteOffset, tiff.byteLength);
+    return parseExifTiffData(v, 0);
+  }catch(e){ return null; }
 }
 function applyExifData(data){
   if(!data) return false;
@@ -1664,6 +1804,758 @@ function applyFixedExif(){
   });
   return applied;
 }
+/* ---------- V78 (EST-01): teto de megapixels na decodificação ----------
+   Antes, loadFile() decodificava qualquer foto em resolução cheia com
+   `new Image()` e só depois renderInner() reduzia pra 2600 px: uma foto
+   de 200 MP (16384×12288) aloca ~805 MB só de bitmap — acima do heap
+   típico do WebView (256–512 MB, sem android:largeHeap no manifesto) e
+   fecha o app. Agora as dimensões são lidas do CABEÇALHO do arquivo
+   (sem decodificar) e, acima do teto, a foto é decodificada já reduzida
+   via createImageBitmap({resizeWidth, resizeHeight}).
+   - state.origW/H passam a ser as dimensões da imagem DECODIFICADA (a
+     resolução de trabalho). É ela que renderInner/peRender, o recorte, a
+     máscara e a exportação usam — todas operam no espaço da imagem
+     decodificada, então recorte/zoom continuam consistentes sem nenhum
+     mapeamento extra (os deslocamentos de corte são frações [-1,1] da
+     folga, e a proporção 'orig' só usa a razão origH/origW).
+   - state.srcW/H guardam as dimensões ORIGINAIS do arquivo (pra o
+     EXIF/exibição e pro aviso); state.decodedCapped diz se houve redução.
+   - Fotos abaixo do teto seguem o caminho original (new Image()),
+     idênticas a hoje. Se o probe falhar (formato desconhecido) ou o
+     createImageBitmap falhar/recusar, cai pro caminho original.
+   - HEIC: o probe roda no JPG CONVERTIDO (o heic2any 0.0.4 não aceita
+     resize, e o exifr não devolve dimensões de HEIC); o EXIF continua
+     sendo lido do arquivo ORIGINAL antes da conversão, como antes.
+   - Interação com EXP-01 (remoção do teto de exportação, outro item):
+     pra fotos acima do teto de decodificação, o teto efetivo de
+     exportação passa a ser a resolução decodificada. */
+var __MAX_DECODE_MP=50;
+var __MAX_DECODE_PX=__MAX_DECODE_MP*1000000;
+/* Dimensões de uma fonte de imagem que pode ser <img> (naturalWidth)
+   ou ImageBitmap (width, do caminho com teto): o resto do app usa só
+   estes dois ajudantes pra ler o tamanho da foto. */
+function __imgW(im){ return (im && (im.naturalWidth||im.width))||0; }
+function __imgH(im){ return (im && (im.naturalHeight||im.height))||0; }
+/* Lê largura/altura do cabeçalho do arquivo, sem decodificar. Devolve
+   {w,h} ou null (formato desconhecido / cabeçalho inválido — o chamador
+   usa o caminho original). Só lê os primeiros 256 KB. */
+async function __probeImageSize(blob){
+  try{
+    var buf=await blob.slice(0,256*1024).arrayBuffer();
+    var b=new Uint8Array(buf); if(b.length<12) return null;
+    var be16=function(o){ return (b[o]<<8)|b[o+1]; };
+    var be32=function(o){ return ((b[o]<<24)|(b[o+1]<<16)|(b[o+2]<<8)|b[o+3])>>>0; };
+    var le16=function(o){ return b[o]|(b[o+1]<<8); };
+    var le32=function(o){ return ((b[o]|(b[o+1]<<8)|(b[o+2]<<16)|(b[o+3]<<24))>>>0); };
+    // JPEG: FFD8 + marcadores; SOF0/1/2 traz altura e largura.
+    if(b[0]===0xFF&&b[1]===0xD8){
+      var o=2;
+      while(o+9<b.length){
+        if(b[o]!==0xFF){ o++; continue; }
+        var mk=b[o+1];
+        if(mk===0xD8||mk===0x01||(mk>=0xD0&&mk<=0xD7)){ o+=2; continue; }
+        if(mk===0xD9||mk===0xDA) break; /* fim, ou SOS: SOF vem antes */
+        var len=be16(o+2); if(len<2||o+2+len>b.length) break;
+        if(mk===0xC0||mk===0xC1||mk===0xC2){
+          var h=be16(o+5), w=be16(o+7);
+          if(w>0&&h>0) return {w:w,h:h};
+          return null;
+        }
+        o+=2+len;
+      }
+      return null;
+    }
+    // PNG: assinatura + IHDR (largura/altura BE32 em 16/20).
+    if(b[0]===0x89&&b[1]===0x50&&b[2]===0x4E&&b[3]===0x47){
+      var w=be32(16), h=be32(20);
+      return (w>0&&h>0)?{w:w,h:h}:null;
+    }
+    // GIF: 'GIF8' + largura/altura LE16 em 6/8.
+    if(b[0]===0x47&&b[1]===0x49&&b[2]===0x46&&b[3]===0x38){
+      var w=le16(6), h=le16(8);
+      return (w>0&&h>0)?{w:w,h:h}:null;
+    }
+    // BMP: 'BM' + largura/altura LE32 em 18/22 (altura pode ser negativa).
+    if(b[0]===0x42&&b[1]===0x4D){
+      var w=le32(18), h=le32(22); if(h>0x7FFFFFFF) h=0x100000000-h;
+      return (w>0&&h>0)?{w:w,h:h}:null;
+    }
+    // WebP: 'RIFF....WEBP' + VP8X (LE24 em 24/27), VP8 'VP8 ' (14 bits
+    // em 26/28) ou VP8L (14 bits empacotados em 21/23).
+    if(b[0]===0x52&&b[1]===0x49&&b[2]===0x46&&b[3]===0x46&&b[8]===0x57&&b[9]===0x45&&b[10]===0x42&&b[11]===0x50){
+      if(b[12]===0x56&&b[13]===0x50&&b[14]===0x38&&b[15]===0x58){
+        var w=(b[24]|(b[25]<<8)|(b[26]<<16))+1, h=(b[27]|(b[28]<<8)|(b[29]<<16))+1;
+        return (w>0&&h>0)?{w:w,h:h}:null;
+      }
+      if(b[12]===0x56&&b[13]===0x50&&b[14]===0x38&&b[15]===0x20){
+        /* VP8 com perda: a largura/altura (14 bits) já são os valores
+           reais — sem o +1 (que só vale pra VP8X/VP8L, onde se guarda -1). */
+        var w=((b[26]|(b[27]<<8))&0x3FFF), h=((b[28]|(b[29]<<8))&0x3FFF);
+        return (w>0&&h>0)?{w:w,h:h}:null;
+      }
+      if(b[12]===0x56&&b[13]===0x50&&b[14]===0x38&&b[15]===0x4C){
+        var v=b[21]|(b[22]<<8)|(b[23]<<16)|(b[24]<<24);
+        var w=(v&0x3FFF)+1, h=((v>>14)&0x3FFF)+1;
+        return (w>0&&h>0)?{w:w,h:h}:null;
+      }
+      return null;
+    }
+    // AVIF/HEIC (BMFF): procura a caixa 'ispe' (largura/altura BE32
+    // depois de 4 bytes de versão/flags); desce nas caixas-contêiner
+    // ('meta' tem +4 bytes de versão/flags antes dos filhos; 'iprp' e
+    // 'ipco' não — o ispe fica em meta → iprp → ipco → ispe).
+    if(b[4]===0x66&&b[5]===0x74&&b[6]===0x79&&b[7]===0x70){
+      var scan=function(start,end,depth){
+        var o=start;
+        while(o+8<=end){
+          var sz=be32(o), tp=String.fromCharCode(b[o+4],b[o+5],b[o+6],b[o+7]);
+          if(sz<8) break;
+          if(o+sz>end) sz=end-o;
+          if(tp==='ispe'&&o+20<=end){ var w=be32(o+12), h=be32(o+16); if(w>0&&h>0) return {w:w,h:h}; return null; }
+          if((tp==='meta'||tp==='iprp'||tp==='ipco')&&depth<4){
+            var r=scan(tp==='meta'?o+12:o+8, o+sz, depth+1); if(r) return r;
+          }
+          o+=sz;
+        }
+        return null;
+      };
+      return scan(0,Math.min(b.length,256*1024),0);
+    }
+    return null;
+  }catch(e){ return null; }
+}
+/* ---------- V79 (EXP-02/03/04): metadados de HEIC/AVIF/PNG/WebP ----------
+   EXP-02 — o parser HEIC do exifr vendado ignora o base_offset do iloc
+   (findExtentInIloc usa só o extent_offset como offset absoluto): HEICs
+   escritos com base_offset!=0 + extent_offset=0 (libheif/pillow-heif)
+   fazem o exifr ler o offset 0 (box ftyp) como TIFF -> "Malformed EXIF
+   data" -> moldura sem dados. Aqui o item Exif é extraído manualmente
+   (iinf + iloc, somando base_offset + extent_offset) e o TIFF é passado
+   ao exifr (ou ao fallback de TIFF puro). HEICs com base_offset=0
+   (Apple) seguem funcionando: o caminho é o mesmo, só muda a soma.
+   EXP-03 — o TIFF extraído (e o de PNG/WebP) vira um segmento APP1
+   Exif, e o ICC/XMP viram APP2/APP1, guardados em state para a
+   exportação JPG reinserir (via prepare-www-v4.py, passo 3d).
+   EXP-04 — ICC/XMP de PNG (iCCP/iTXt), WebP (ICCP/XMP ) e HEIC/AVIF
+   (colr 'prof' / item XMP) também são capturados; o filtro "só sRGB"
+   do ICC fica na reinserção (prepare), num só lugar.
+   Tudo aqui é só-leitura e defensivo: qualquer estrutura inesperada
+   devolve null e o app segue o caminho antigo (sem EXIF / sem segmento).
+   Limites: o item Exif é lido em 1 extent (o exifr faz o mesmo); TIFF
+   maior que 65527 bytes não cabe num APP1 e não gera segmento (o
+   thumbnail embutido é removido na normalização — EXP-06, v81). */
+async function __lfInflate(u8){
+  try{
+    if(!u8||!u8.length) return null;
+    if(typeof DecompressionStream==='undefined') return null;
+    var ds=new DecompressionStream('deflate');
+    var ab=await new Response(new Blob([u8]).stream().pipeThrough(ds)).arrayBuffer();
+    return new Uint8Array(ab);
+  }catch(e){ return null; }
+}
+function __lfBmffExifPayloadToTiff(p){
+  try{
+    if(!p||p.length<14) return null;
+    var u32=function(o){ return ((p[o]<<24)|(p[o+1]<<16)|(p[o+2]<<8)|p[o+3])>>>0; };
+    var isTiff=function(o){ return o+4<=p.length && ((p[o]===0x49&&p[o+1]===0x49&&p[o+2]===0x2A&&p[o+3]===0x00)||(p[o]===0x4D&&p[o+1]===0x4D&&p[o+2]===0x00&&p[o+3]===0x2A)); };
+    // Layout do item Exif: [u32 offset]["Exif\0\0"][TIFF]; o offset vale 6
+    // (o tamanho de "Exif\0\0") nos arquivos do libheif/Apple. O exifr faz
+    // r += 4 + u32 — aqui os mesmos candidatos, validados pelo magic TIFF.
+    var cands=[4+u32(0), 10, 4];
+    for(var i=0;i<cands.length;i++){ if(isTiff(cands[i])) return p.slice(cands[i]); }
+    return null;
+  }catch(e){ return null; }
+}
+async function __lfExtractBmffMeta(file){
+  try{
+    var head=await file.slice(0,512*1024).arrayBuffer();
+    var b=new Uint8Array(head);
+    if(b.length<8) return null;
+    var be32=function(o){ return ((b[o]<<24)|(b[o+1]<<16)|(b[o+2]<<8)|b[o+3])>>>0; };
+    var be16=function(o){ return (b[o]<<8)|b[o+1]; };
+    var boxStr=function(o){ return String.fromCharCode(b[o],b[o+1],b[o+2],b[o+3]); };
+    if(boxStr(4)!=='ftyp') return null;
+    var meta=null, o=0;
+    while(o+8<=b.length){
+      var sz=be32(o), tp=boxStr(o+4);
+      if(sz<8||sz===1) break;
+      if(o+sz>b.length) sz=b.length-o;
+      if(tp==='meta'){ meta={start:o,end:o+sz}; break; }
+      o+=sz;
+    }
+    if(!meta) return null;
+    var iinf=null, iloc=null, iprp=null;
+    var p=meta.start+12, end=meta.end;
+    while(p+8<=end){
+      var sz2=be32(p), tp2=boxStr(p+4);
+      if(sz2<8) break;
+      if(p+sz2>end) sz2=end-p;
+      if(tp2==='iinf') iinf={start:p,end:p+sz2};
+      else if(tp2==='iloc') iloc={start:p,end:p+sz2};
+      else if(tp2==='iprp') iprp={start:p,end:p+sz2};
+      p+=sz2;
+    }
+    if(!iinf||!iloc) return null;
+    // iinf: acha o item 'Exif' e o 'mime' de XMP (content_type rdf+xml).
+    var q=iinf.start+8, ver=b[q]; q+=4;
+    var cnt=ver>=2?be32(q):be16(q); q+=ver>=2?4:2;
+    var exifId=-1, xmpId=-1;
+    for(var n=0;n<cnt;n++){
+      if(q+8>iinf.end) break;
+      var esz=be32(q); if(esz<8) break;
+      if(q+esz>iinf.end) esz=iinf.end-q;
+      var ever=b[q+8];
+      var idSize=ever>=3?4:2;
+      var itemId=idSize===4?be32(q+12):be16(q+12);
+      var itype=boxStr(q+12+idSize+2);
+      if(itype==='Exif') exifId=itemId;
+      else if(itype==='mime'){
+        var r=q+12+idSize+2+4;
+        while(r<iinf.end&&b[r]) r++;
+        r++;
+        var ct='';
+        while(r<iinf.end&&b[r]){ ct+=String.fromCharCode(b[r]); r++; }
+        if(ct==='application/rdf+xml') xmpId=itemId;
+      }
+      q+=esz;
+    }
+    // iloc: item_ID -> {base_offset, extents[]}; o offset absoluto do
+    // item é base_offset + extent_offset (é o que o exifr ignora).
+    var r2=iloc.start+8, iver=b[r2]; r2+=4;
+    var offSize=(b[r2]>>4)&15, lenSize=b[r2]&15; r2++;
+    var baseSize=(b[r2]>>4)&15, idxSize=b[r2]&15; r2++;
+    var icnt=iver===2?be32(r2):be16(r2); r2+=iver===2?4:2;
+    var idSize2=iver===2?4:2;
+    var items={};
+    for(var k=0;k<icnt;k++){
+      if(r2+2>iloc.end) break;
+      var iid=idSize2===4?be32(r2):be16(r2); r2+=idSize2;
+      if(iver===1||iver===2) r2+=2; // construction_method
+      r2+=2; // data_reference_index
+      var base=0;
+      for(var bi=0;bi<baseSize;bi++){ base=base*256+b[r2++]; }
+      var ecnt=be16(r2); r2+=2;
+      var exts=[];
+      for(var e2=0;e2<ecnt;e2++){
+        r2+=idxSize;
+        var eo=0; for(var oi=0;oi<offSize;oi++){ eo=eo*256+b[r2++]; }
+        var el=0; for(var li=0;li<lenSize;li++){ el=el*256+b[r2++]; }
+        exts.push({off:eo,len:el});
+      }
+      items[iid]={base:base,exts:exts};
+    }
+    var out={tiff:null,icc:null,xmp:null};
+    async function readItem(id){
+      try{
+        var it=items[id];
+        if(!it||!it.exts.length) return null;
+        var ex=it.exts[0], absOff=it.base+ex.off;
+        if(ex.len<=0||ex.len>16*1024*1024) return null;
+        if(absOff+ex.len>file.size) return null;
+        return new Uint8Array(await file.slice(absOff,absOff+ex.len).arrayBuffer());
+      }catch(e){ return null; }
+    }
+    if(exifId>=0){
+      var payload=await readItem(exifId);
+      if(payload) out.tiff=__lfBmffExifPayloadToTiff(payload);
+    }
+    if(xmpId>=0){
+      var xpayload=await readItem(xmpId);
+      if(xpayload&&xpayload.length) out.xmp=xpayload;
+    }
+    // ipco: caixa 'colr' com perfil ICC embutido ('prof').
+    if(iprp){
+      var ipco=null, pp=iprp.start+8, pend=iprp.end;
+      while(pp+8<=pend){
+        var psz=be32(pp), ptp=boxStr(pp+4);
+        if(psz<8) break;
+        if(pp+psz>pend) psz=pend-pp;
+        if(ptp==='ipco'){ ipco={start:pp,end:pp+psz}; break; }
+        pp+=psz;
+      }
+      if(ipco){
+        var cp=ipco.start+8, cend=ipco.end;
+        while(cp+8<=cend){
+          var csz=be32(cp), ctp=boxStr(cp+4);
+          if(csz<8) break;
+          if(cp+csz>cend) csz=cend-cp;
+          if(ctp==='colr'&&cp+12<=cend&&boxStr(cp+8)==='prof'){
+            var profLen=csz-12;
+            if(profLen>0&&profLen<=16*1024*1024){
+              if(cp+csz<=b.length) out.icc=b.slice(cp+12,cp+12+profLen);
+              else{
+                try{
+                  var cbuf=new Uint8Array(await file.slice(cp,cp+csz).arrayBuffer());
+                  if(cbuf.length>=12) out.icc=cbuf.slice(12);
+                }catch(e){}
+              }
+            }
+          }
+          cp+=csz;
+        }
+      }
+    }
+    if(!out.tiff&&!out.icc&&!out.xmp) return null;
+    return out;
+  }catch(e){ return null; }
+}
+async function __lfExtractPngMeta(file){
+  try{
+    var buf=new Uint8Array(await file.slice(0,4*1024*1024).arrayBuffer()); // V81 (EXP-07): 1 MB -> 4 MB (eXIf/iCCP tardios)
+    if(buf.length<8||buf[0]!==0x89||buf[1]!==0x50||buf[2]!==0x4E||buf[3]!==0x47) return null;
+    var be32=function(o){ return ((buf[o]<<24)|(buf[o+1]<<16)|(buf[o+2]<<8)|buf[o+3])>>>0; };
+    var out={tiff:null,icc:null,xmp:null};
+    var o=8;
+    while(o+8<=buf.length){
+      var len=be32(o), tp=String.fromCharCode(buf[o+4],buf[o+5],buf[o+6],buf[o+7]);
+      if(len>64*1024*1024) break;
+      if(o+12+len>buf.length) break; // chunk além do head: eXIf/iCCP ficam no início
+      var ds=o+8;
+      if(tp==='eXIf'&&!out.tiff){
+        var t=buf.slice(ds,ds+len);
+        if(t.length>=4&&((t[0]===0x49&&t[1]===0x49)||(t[0]===0x4D&&t[1]===0x4D))) out.tiff=t;
+      }else if(tp==='iCCP'&&!out.icc){
+        var nul=buf.indexOf(0,ds);
+        if(nul>0&&nul+2<ds+len&&buf[nul+1]===0){
+          out.icc=await __lfInflate(buf.slice(nul+2,ds+len));
+        }
+      }else if(tp==='iTXt'&&!out.xmp){
+        var k0=buf.indexOf(0,ds);
+        if(k0>0){
+          var kw=''; for(var ki=ds;ki<k0;ki++) kw+=String.fromCharCode(buf[ki]);
+          if(kw==='XML:com.adobe.xmp'&&k0+2<ds+len){
+            var flag=buf[k0+1], meth=buf[k0+2];
+            var l0=buf.indexOf(0,k0+3);
+            var t0=l0>0?buf.indexOf(0,l0+1):-1;
+            if(t0>0){
+              var txt=buf.slice(t0+1,ds+len);
+              out.xmp=(flag===1&&meth===0)?await __lfInflate(txt):txt;
+            }
+          }
+        }
+      }
+      if(tp==='IEND') break;
+      o+=12+len;
+    }
+    if(!out.tiff&&!out.icc&&!out.xmp) return null;
+    return out;
+  }catch(e){ return null; }
+}
+function __lfExtractWebpMeta(buf){
+  try{
+    if(!buf||buf.length<12) return null;
+    if(buf[0]!==0x52||buf[1]!==0x49||buf[2]!==0x46||buf[3]!==0x46) return null;
+    if(buf[8]!==0x57||buf[9]!==0x45||buf[10]!==0x42||buf[11]!==0x50) return null;
+    var le32=function(o){ return (buf[o]|(buf[o+1]<<8)|(buf[o+2]<<16)|(buf[o+3]<<24))>>>0; };
+    var out={tiff:null,icc:null,xmp:null};
+    var o=12;
+    while(o+8<=buf.length){
+      var tag=String.fromCharCode(buf[o],buf[o+1],buf[o+2],buf[o+3]);
+      var len=le32(o+4);
+      if(len>64*1024*1024) break;
+      if(o+8+len>buf.length) break;
+      var ds=o+8;
+      if(tag==='EXIF'&&!out.tiff){
+        var raw=buf.slice(ds,ds+len);
+        if(raw.length>=4&&((raw[0]===0x49&&raw[1]===0x49)||(raw[0]===0x4D&&raw[1]===0x4D))) out.tiff=raw;
+        else out.tiff=__lfBmffExifPayloadToTiff(raw); // tolera prefixo "Exif\0\0"
+      }else if(tag==='ICCP'&&!out.icc){
+        out.icc=buf.slice(ds,ds+len);
+      }else if(tag==='XMP '&&!out.xmp){
+        out.xmp=buf.slice(ds,ds+len);
+      }
+      o+=8+len+(len%2);
+    }
+    if(!out.tiff&&!out.icc&&!out.xmp) return null;
+    return out;
+  }catch(e){ return null; }
+}
+/* V81 (EXP-05/EXP-06): normalização do TIFF antes de montar o APP1.
+   EXP-05 — Orientation gravada como LONG (tipo 4, alguns firmwares):
+   o patch antigo só tratava SHORT (tipo 3); LONG=6 ficava no segmento
+   enquanto os pixels já estavam orientados -> foto torta no visualizador.
+   Aqui LONG=1 é reescrito como SHORT=1 (a entrada continua com 12 bytes).
+   EXP-06 — o thumbnail JPEG embutido (IFD1) da foto ORIGINAL é obsoleto
+   na exportação (mostra a foto sem moldura): o IFD1 é removido — o TIFF
+   é truncado no início do IFD1 quando nada referenciado pelo IFD0 e
+   pelos sub-IFDs vive além dele (o caso comum); senão só o ponteiro é
+   zerado (os bytes do thumbnail ficam inalcançáveis). Não regenera
+   thumbnail. Tudo defensivo: estrutura inesperada devolve o TIFF intacto.
+   (O patchOrientation injetado pelo prepare, SHORT-only, continua sendo
+   usado na captura do APK — a normalização do load, abaixo, reaplica
+   esta versão completa sobre os segmentos capturados; o prepare deve
+   ser espelhado para o mesmo comportamento.) */
+function __lfPatchOrientationTiff(tiff){
+  try{
+    var out=new Uint8Array(tiff);
+    if(out.length<20) return out;
+    var le=out[0]===0x49&&out[1]===0x49;
+    if(!le&&!(out[0]===0x4D&&out[1]===0x4D)) return out;
+    var dv=new DataView(out.buffer,out.byteOffset,out.byteLength);
+    var g16=function(o){ return dv.getUint16(o,le); };
+    var g32=function(o){ return dv.getUint32(o,le); };
+    var ifd0=g32(4);
+    if(ifd0<8||ifd0+2>out.length) return out;
+    var n=g16(ifd0);
+    if(n<=0||n>200) return out;
+    for(var i=0;i<n;i++){
+      var e=ifd0+2+i*12;
+      if(e+12>out.length) break;
+      if(g16(e)!==0x0112) continue;
+      var type=g16(e+2), cnt=g32(e+4);
+      if(cnt!==1) break;
+      if(type===3){ dv.setUint16(e+8,1,le); }
+      else if(type===4){
+        /* LONG -> SHORT=1: o valor passa a ocupar os 2 primeiros bytes
+           do campo de valor (o resto zerado). */
+        dv.setUint16(e+2,3,le); dv.setUint32(e+4,1,le);
+        dv.setUint16(e+8,1,le); dv.setUint16(e+10,0,le);
+      }
+      break;
+    }
+  }catch(e){}
+  return out;
+}
+function __lfStripThumbnail(tiff){
+  try{
+    if(!tiff||tiff.length<8) return tiff;
+    var le=tiff[0]===0x49&&tiff[1]===0x49;
+    var be=tiff[0]===0x4D&&tiff[1]===0x4D;
+    if(!le&&!be) return tiff;
+    var dv=new DataView(tiff.buffer,tiff.byteOffset,tiff.byteLength);
+    var g16=function(o){ return dv.getUint16(o,le); };
+    var g32=function(o){ return dv.getUint32(o,le); };
+    var TSIZE={1:1,2:1,3:2,4:4,5:8,6:1,7:1,8:2,9:4,10:8,11:4,12:8,13:4};
+    var ifd0=g32(4);
+    if(ifd0<8||ifd0+2>tiff.length) return tiff;
+    var n=g16(ifd0);
+    if(n<=0||n>200) return tiff;
+    var nextOff=ifd0+2+n*12;
+    if(nextOff+4>tiff.length) return tiff;
+    var ifd1=g32(nextOff);
+    if(!ifd1) return tiff; // sem IFD1
+    if(ifd1<nextOff+4||ifd1+2>tiff.length) return tiff;
+    var m=g16(ifd1);
+    if(m<0||m>200) return tiff;
+    if(ifd1+2+m*12>tiff.length) return tiff;
+    /* Intervalos de bytes referenciados pelo IFD0 e pelos sub-IFDs
+       (Exif/GPS/Interop): se o IFD1 começa depois do fim de todos
+       eles, o TIFF pode ser truncado ali sem perder nada. */
+    var maxEnd=nextOff+4; // a própria estrutura do IFD0 + ponteiro
+    function scanIfd(off, depth){
+      if(off<8||off+2>tiff.length) return;
+      var k=g16(off);
+      if(k<0||k>200) return;
+      var end=off+2+k*12+4;
+      if(end>tiff.length) return;
+      if(end>maxEnd) maxEnd=end;
+      for(var i=0;i<k;i++){
+        var e=off+2+i*12, tag=g16(e), type=g16(e+2), cnt=g32(e+4);
+        var sz=(TSIZE[type]||0)*cnt;
+        if(sz>4){
+          var vo=g32(e+8);
+          if(vo+sz<=tiff.length&&vo+sz>maxEnd) maxEnd=vo+sz;
+        }
+        if(depth<2&&(tag===0x8769||tag===0x8825||tag===0xA005)&&type===4&&cnt===1){
+          scanIfd(g32(e+8), depth+1);
+        }
+      }
+    }
+    scanIfd(ifd0, 0);
+    var out;
+    if(ifd1>=maxEnd){
+      out=tiff.slice(0, ifd1); // descarta IFD1 + thumbnail
+    } else {
+      out=new Uint8Array(tiff); // algo referenciado vive além do IFD1: só desliga o ponteiro
+    }
+    var dv2=new DataView(out.buffer,out.byteOffset,out.byteLength);
+    dv2.setUint32(nextOff, 0, le);
+    return out;
+  }catch(e){ return tiff; }
+}
+/* TIFF normalizado p/ exportação: sem thumbnail obsoleto, Orientation=1. */
+function __lfNormalizeTiff(tiff){
+  try{
+    if(!tiff||tiff.length<8) return null;
+    return __lfPatchOrientationTiff(__lfStripThumbnail(tiff));
+  }catch(e){ return null; }
+}
+/* Monta o segmento APP1 Exif a partir do TIFF (sem "Exif\0\0" no TIFF).
+   Não normaliza: quem chama passa o TIFF já normalizado. */
+function __lfBuildApp1Segment(tiff){
+  try{
+    if(!tiff||tiff.length<8) return null;
+    if(tiff.length+6>65533) return null; // não cabe num segmento APP1
+    var seg=new Uint8Array(2+2+6+tiff.length);
+    seg[0]=0xFF; seg[1]=0xE1;
+    var total=2+6+tiff.length; // o campo length inclui a si mesmo
+    seg[2]=(total>>8)&255; seg[3]=total&255;
+    seg[4]=0x45; seg[5]=0x78; seg[6]=0x69; seg[7]=0x66; seg[8]=0; seg[9]=0; // 'Exif\0\0'
+    seg.set(tiff,10);
+    return seg;
+  }catch(e){ return null; }
+}
+function __lfTiffToApp1(tiff){
+  try{
+    var norm=__lfNormalizeTiff(tiff);
+    if(!norm) return null;
+    return __lfBuildApp1Segment(norm);
+  }catch(e){ return null; }
+}
+/* Normaliza um segmento APP1 já montado (Orientation=1, sem thumbnail):
+   extrai o TIFF, normaliza e remonta o segmento. Se algo falhar,
+   devolve o segmento original intacto. */
+function __lfPatchOrientationSeg(seg){
+  try{
+    if(!seg||seg.length<20) return seg;
+    if(seg[0]!==0xFF||seg[1]!==0xE1) return seg;
+    if(seg[4]!==0x45||seg[5]!==0x78||seg[6]!==0x69||seg[7]!==0x66||seg[8]!==0||seg[9]!==0) return seg;
+    var norm=__lfNormalizeTiff(seg.subarray(10));
+    if(!norm) return seg;
+    return __lfBuildApp1Segment(norm)||seg;
+  }catch(e){ return seg; }
+}
+function __lfIccToApp2(icc){
+  try{
+    if(!icc||icc.length<128) return null;
+    if(icc[36]!==0x61||icc[37]!==0x63||icc[38]!==0x73||icc[39]!==0x70) return null; // 'acsp'
+    var maxp=65533-14;
+    var total=Math.ceil(icc.length/maxp);
+    if(total>255) return null;
+    var segs=[];
+    for(var i=0;i<total;i++){
+      var chunk=icc.subarray(i*maxp,Math.min(icc.length,(i+1)*maxp));
+      var seg=new Uint8Array(2+2+14+chunk.length);
+      seg[0]=0xFF; seg[1]=0xE2;
+      var ln=2+14+chunk.length;
+      seg[2]=(ln>>8)&255; seg[3]=ln&255;
+      var hdr='ICC_PROFILE\x00';
+      for(var h=0;h<12;h++) seg[4+h]=hdr.charCodeAt(h);
+      seg[16]=i+1; seg[17]=total;
+      seg.set(chunk,18);
+      segs.push(seg);
+    }
+    return segs;
+  }catch(e){ return null; }
+}
+function __lfXmpToApp1(xmp){
+  try{
+    if(!xmp||!xmp.length) return null;
+    var hdr='http://ns.adobe.com/xap/1.0/\x00'; // 29 bytes
+    if(xmp.length+29>65533) return null; // XMP grande demais p/ um único APP1 (o JPEG original preserva as extensões via prepare)
+    var seg=new Uint8Array(2+2+29+xmp.length);
+    seg[0]=0xFF; seg[1]=0xE1;
+    var ln=2+29+xmp.length;
+    seg[2]=(ln>>8)&255; seg[3]=ln&255;
+    for(var h=0;h<29;h++) seg[4+h]=hdr.charCodeAt(h);
+    seg.set(xmp,33);
+    return seg;
+  }catch(e){ return null; }
+}
+function __lfBuildPreserveSegments(meta){
+  try{
+    if(!meta) return null;
+    var segs=[], exifSeg=null;
+    if(meta.tiff){ exifSeg=__lfTiffToApp1(meta.tiff); if(exifSeg) segs.push(exifSeg); }
+    if(meta.icc){ var iccSegs=__lfIccToApp2(meta.icc); if(iccSegs) segs=segs.concat(iccSegs); }
+    if(meta.xmp){ var xmpSeg=__lfXmpToApp1(meta.xmp); if(xmpSeg) segs.push(xmpSeg); }
+    if(!segs.length) return null;
+    return {segments:segs, exifSeg:exifSeg};
+  }catch(e){ return null; }
+}
+/* V81 (EXP-07): varredura do cabeçalho JPEG em janelas crescentes.
+   A captura antiga lia só file.slice(0, 1 MB): se o APP1 começasse
+   depois de 1 MB (muitos segmentos grandes antes dele), o EXIF era
+   perdido. Aqui o cabeçalho é lido em janelas de 256 KB -> 1 MB ->
+   4 MB -> 16 MB -> 64 MB até o SOS (ou o fim do arquivo); os
+   segmentos de metadados (Exif/XMP/ICC/IPTC) são capturados na ordem
+   original, com a mesma seleção do prepare no APK. */
+function __lfParseJpegSegments(buf, wholeFile){
+  var res={segments:[], exifSeg:null, tiff:null, complete:false};
+  try{
+    if(!buf||buf.length<4) return res;
+    var v=new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
+    if(v.getUint16(0)!==0xFFD8){ res.complete=true; return res; }
+    var off=2;
+    function isExif(o){ return o+8<=buf.length&&v.getUint32(o+4)===0x45786966; }
+    function starts(o,s,segEnd){
+      if(o+4+s.length>segEnd) return false;
+      for(var i=0;i<s.length;i++){ if(buf[o+4+i]!==s.charCodeAt(i)) return false; }
+      return true;
+    }
+    while(off+4<=buf.length){
+      if(buf[off]!==0xFF){ res.complete=true; return res; } // fluxo quebrado: desiste
+      var marker=buf[off+1];
+      if(marker===0xFF){ off+=1; continue; } // byte de preenchimento 0xFF
+      if(marker===0xD8||marker===0x01||(marker>=0xD0&&marker<=0xD7)){ off+=2; continue; }
+      if(marker===0xD9||marker===0xDA){ res.complete=true; return res; } // EOI / SOS: acabou o cabeçalho
+      var len=v.getUint16(off+2);
+      if(!len||len<2){ res.complete=true; return res; }
+      var segLen=2+len;
+      if(off+segLen>buf.length){
+        if(wholeFile){ res.complete=true; return res; }
+        return res; // segmento cortado pela janela: precisa de mais bytes
+      }
+      var segEnd=off+segLen;
+      if(marker===0xE1){
+        if(isExif(off)){
+          var tiff=buf.slice(off+10, segEnd);
+          if(!res.tiff) res.tiff=tiff;
+          var norm=__lfTiffToApp1(tiff);
+          if(norm){ if(!res.exifSeg) res.exifSeg=norm; res.segments.push(norm); }
+          else res.segments.push(buf.slice(off, segEnd));
+        } else if(starts(off,'http://ns.adobe.com/xap/1.0/\x00',segEnd)||starts(off,'http://ns.adobe.com/xmp/extension/\x00',segEnd)){
+          res.segments.push(buf.slice(off, segEnd));
+        }
+      }else if(marker===0xE2){
+        if(starts(off,'ICC_PROFILE\x00',segEnd)) res.segments.push(buf.slice(off, segEnd));
+      }else if(marker===0xED){
+        if(starts(off,'Photoshop 3.0\x00',segEnd)) res.segments.push(buf.slice(off, segEnd));
+      }
+      off+=segLen;
+    }
+    if(wholeFile) res.complete=true;
+    return res;
+  }catch(e){ res.complete=true; return res; }
+}
+async function __lfScanJpegSegments(file){
+  try{
+    if(!file) return null;
+    var size=file.size||0;
+    var cap=256*1024, res=null;
+    for(var tries=0; tries<7; tries++){
+      var n=size?Math.min(cap,size):cap;
+      var buf=new Uint8Array(await file.slice(0,n).arrayBuffer());
+      res=__lfParseJpegSegments(buf, !size||n>=size);
+      if(res.complete||!size||n>=size) break;
+      cap*=4;
+    }
+    if(!res) return null;
+    if(!res.segments.length&&!res.tiff) return null;
+    return res;
+  }catch(e){ return null; }
+}
+/* V81 (EXP-08): embute o EXIF no PNG exportado (chunk eXIf).
+   O canvas.toBlob remove todos os metadados e a reinserção só existia
+   p/ JPEG — o PNG saía sem EXIF. O chunk eXIf carrega o TIFF puro
+   (sem o "Exif\0\0" do APP1) e é inserido logo após o IHDR (antes do
+   primeiro IDAT), como fazem os escritores de referência (PIL); o CRC32
+   é calculado sobre tipo+data. Sem TIFF de origem, com eXIf já presente
+   ou qualquer validação falhando, devolve o PNG intacto. */
+var __lfCrcTable=null;
+function __lfCrc32(buf){
+  if(!__lfCrcTable){
+    __lfCrcTable=new Uint32Array(256);
+    for(var n=0;n<256;n++){
+      var c=n;
+      for(var k=0;k<8;k++) c=(c&1)?(0xEDB88320^(c>>>1)):(c>>>1);
+      __lfCrcTable[n]=c>>>0;
+    }
+  }
+  var crc=0xFFFFFFFF;
+  for(var i=0;i<buf.length;i++) crc=__lfCrcTable[(crc^buf[i])&0xFF]^(crc>>>8);
+  return (crc^0xFFFFFFFF)>>>0;
+}
+function __lfInsertExifIntoPng(pngBytes, tiff){
+  try{
+    if(!pngBytes||pngBytes.length<33||!tiff||tiff.length<8) return pngBytes;
+    var sig=[0x89,0x50,0x4E,0x47,0x0D,0x0A,0x1A,0x0A];
+    for(var s=0;s<8;s++) if(pngBytes[s]!==sig[s]) return pngBytes;
+    // o primeiro chunk tem que ser o IHDR (13 bytes de dados)
+    var ihdrLen=((pngBytes[8]<<24)|(pngBytes[9]<<16)|(pngBytes[10]<<8)|pngBytes[11])>>>0;
+    if(ihdrLen!==13) return pngBytes;
+    if(pngBytes[12]!==0x49||pngBytes[13]!==0x48||pngBytes[14]!==0x44||pngBytes[15]!==0x52) return pngBytes;
+    var ihdrEnd=8+12+13; // 33
+    // não duplica: se já houver eXIf antes do IEND, devolve intacto
+    var o=8;
+    while(o+8<=pngBytes.length){
+      var len=(((pngBytes[o]<<24)|(pngBytes[o+1]<<16)|(pngBytes[o+2]<<8)|pngBytes[o+3])>>>0);
+      if(len>0x7FFFFFFF) return pngBytes;
+      var tp=String.fromCharCode(pngBytes[o+4],pngBytes[o+5],pngBytes[o+6],pngBytes[o+7]);
+      if(tp==='eXIf') return pngBytes;
+      if(tp==='IEND') break;
+      if(o+12+len>pngBytes.length) break;
+      o+=12+len;
+    }
+    var chunk=new Uint8Array(12+tiff.length);
+    chunk[0]=(tiff.length>>>24)&255; chunk[1]=(tiff.length>>>16)&255; chunk[2]=(tiff.length>>>8)&255; chunk[3]=tiff.length&255;
+    chunk[4]=0x65; chunk[5]=0x58; chunk[6]=0x49; chunk[7]=0x66; // 'eXIf'
+    chunk.set(tiff,8);
+    var crcData=new Uint8Array(4+tiff.length);
+    crcData.set(chunk.subarray(4,8),0); crcData.set(tiff,4);
+    var crc=__lfCrc32(crcData);
+    var co=8+tiff.length;
+    chunk[co]=(crc>>>24)&255; chunk[co+1]=(crc>>>16)&255; chunk[co+2]=(crc>>>8)&255; chunk[co+3]=crc&255;
+    var out=new Uint8Array(pngBytes.length+chunk.length);
+    out.set(pngBytes.subarray(0,ihdrEnd),0);
+    out.set(chunk,ihdrEnd);
+    out.set(pngBytes.subarray(ihdrEnd),ihdrEnd+chunk.length);
+    return out;
+  }catch(e){ return pngBytes; }
+}
+/* TIFF de origem p/ o eXIf do PNG: do primeiro APP1 Exif dos segmentos
+   preservados (ou do segmento Exif único). Já vem normalizado
+   (Orientation=1, sem thumbnail) pelo load; normaliza de novo por
+   segurança (idempotente). */
+function __lfPngExifTiff(){
+  try{
+    var seg=null;
+    if(state.origPreserveSegments&&state.origPreserveSegments.length){
+      for(var i=0;i<state.origPreserveSegments.length;i++){
+        var s=state.origPreserveSegments[i];
+        if(s&&s.length>10&&s[0]===0xFF&&s[1]===0xE1&&s[4]===0x45&&s[5]===0x78&&s[6]===0x69&&s[7]===0x66&&s[8]===0&&s[9]===0){ seg=s; break; }
+      }
+    }
+    if(!seg&&state.origExifSegment) seg=state.origExifSegment;
+    if(!seg) return null;
+    return __lfNormalizeTiff(seg.subarray(10));
+  }catch(e){ return null; }
+}
+async function __lfEmbedPngExif(blob){
+  try{
+    if(!blob) return blob;
+    var tiff=__lfPngExifTiff();
+    if(!tiff) return blob;
+    var bytes=new Uint8Array(await blob.arrayBuffer());
+    var fixed=__lfInsertExifIntoPng(bytes, tiff);
+    if(fixed===bytes) return blob; // nada a embutir (já tinha eXIf / inválido)
+    return new Blob([fixed], {type:'image/png'});
+  }catch(e){ return blob; }
+}
+async function __lfExtractSourceMeta(file, isHeic){
+  try{
+    if(!file) return null;
+    var name=String(file.name||'').toLowerCase();
+    var type=String(file.type||'').toLowerCase();
+    var isJpeg=type==='image/jpeg'||/\.jpe?g$/.test(name);
+    var meta=null;
+    if(isJpeg){
+      /* V81 (EXP-07): o JPEG também é capturado aqui, com varredura em
+         janelas até o SOS — a captura do prepare (slice de 1 MB) perde
+         o APP1 quando ele começa depois de 1 MB. Os segmentos montados
+         aqui substituem os do prepare no load (só quando acham algo);
+         sem nada, a captura do prepare continua valendo. */
+      var jm=await __lfScanJpegSegments(file);
+      if(jm){
+        meta={tiff:jm.tiff, icc:null, xmp:null};
+        meta.built={segments:jm.segments, exifSeg:jm.exifSeg};
+        return meta;
+      }
+      return null;
+    }
+    if(isHeic||type==='image/heif'||/\.heif$/.test(name)||type==='image/avif'||/\.avif$/.test(name)){
+      meta=await __lfExtractBmffMeta(file);
+    }else if(type==='image/png'||/\.png$/.test(name)){
+      meta=await __lfExtractPngMeta(file);
+    }else if(type==='image/webp'||/\.webp$/.test(name)){
+      var head=new Uint8Array(await file.slice(0,4*1024*1024).arrayBuffer());
+      meta=__lfExtractWebpMeta(head);
+    }
+    if(!meta) return null;
+    meta.built=__lfBuildPreserveSegments(meta);
+    return meta;
+  }catch(e){ return null; }
+}
 async function loadFile(file){
   if(!file) return;
   var _fname=String(file.name||'').toLowerCase();
@@ -1673,18 +2565,57 @@ async function loadFile(file){
   var _isHeic=(file.type==='image/heic'||file.type==='image/heif'||_ext==='.heic'||_ext==='.heif');
   var _rawExts=['.dng','.raw','.cr2','.cr3','.nef','.arw','.raf','.orf','.rw2','.pef'];
   var _isRaw=(_rawExts.indexOf(_ext)>=0||String(file.type||'').toLowerCase().indexOf('dng')>=0||String(file.type||'').toLowerCase().indexOf('raw')>=0);
+  /* EXP-11 (v83): RAW sai cedo, com o toast específico — antes do exifr
+     (DNG é TIFF e podia até popular a moldura antes de o decode falhar)
+     e antes do branch de extensão desconhecida (sem MIME, .dng caía no
+     toast genérico "Escolha um arquivo de imagem"). Antes do token
+     EST-02: um RAW inválido não aborta o load em curso. */
+  if(_isRaw){ showToast('Não consegui abrir esta foto (RAW) neste aparelho — converta para JPG e tente de novo'); return; }
   if(file.type){
     if(file.type.indexOf('image/')!==0){ showToast('Escolha um arquivo de imagem'); return; }
   }else if(_knownExts.indexOf(_ext)<0){ showToast('Escolha um arquivo de imagem'); return; }
+  /* EST-02 (v79): token de cancelamento — cada load novo invalida os
+     anteriores. Sem ele, dois loads concorrentes (troca rápida de foto)
+     decodificam em paralelo e o que resolver por último vence, podendo
+     ser a foto antiga, com EXIF/nome/UI misturados. Só incrementa depois
+     da validação: um arquivo inválido não deve abortar o load em curso. */
+  var __myLoadSeq=++__loadSeq;
+  var __prevImgUrl=__loadedImgUrl; // URL da foto anterior: só ela pode ser revogada aqui
   // Localização digitada pelo usuário é preferência dele, não dado da
   // foto: fica guardada pra reaplicar se a nova foto não trouxer a dela.
   var prevLoc=(($('exLocation')&&$('exLocation').value)||state.exif.location||'').trim();
   state.fileName=file.name||'foto.jpg'; state.fileSize=file.size||0; state.exif={camera:'',lens:'',aperture:'',shutter:'',iso:'',focal:'',focalReal:'',focal35:'',date:'',location:''};
   var found=false;
   try{
-    if(window.exifr&&!window.__EXIFR_FAILED){ var data=await withTimeout(exifr.parse(file,{tiff:true,exif:true,gps:false}),3500); found=applyExifData(data); }
+    if(window.exifr&&!window.__EXIFR_FAILED){
+      var data=await withTimeout(exifr.parse(file,{tiff:true,exif:true,gps:false}),3500);
+      /* EST-09 (v83): resultado tardio — se outro load começou enquanto o
+         parse rodava, descarta ANTES de aplicar: applyExifData muta o
+         state.exif compartilhado, e o check EST-02 abaixo chegava tarde
+         demais (o EXIF da foto antiga já tinha sido aplicado). */
+      if(__myLoadSeq!==__loadSeq) return;
+      found=applyExifData(data);
+    }
   }catch(e){ found=false; }
-  if(!found){ try{ var fb=await parseExifFallback(file); if(fb) found=applyExifData(fb); }catch(e){} }
+  if(__myLoadSeq!==__loadSeq) return; // EST-02: outro load começou — descarta este
+  if(!found){ try{ var fb=await parseExifFallback(file); if(__myLoadSeq!==__loadSeq) return; /* EST-09 (v83): idem — o fallback pode resolver depois de outro load ter começado */ if(fb) found=applyExifData(fb); }catch(e){} }
+  if(__myLoadSeq!==__loadSeq) return; // EST-02
+  /* V79 (EXP-02/03): HEIC/AVIF/PNG/WebP — o exifr falha no HEIC com
+     base_offset!=0 e nem tem parser de WebP; o fallback é só-JPEG.
+     Extrai o TIFF manualmente e lê dele (exifr, ou o fallback de TIFF
+     puro se o exifr não carregou). Guarda os segmentos p/ a exportação. */
+  var __lfSrcMeta=null;
+  try{ __lfSrcMeta=await __lfExtractSourceMeta(file,_isHeic); }catch(e){ __lfSrcMeta=null; }
+  if(__lfSrcMeta && __lfSrcMeta.tiff && !found){
+    try{
+      var __td=null;
+      if(window.exifr&&!window.__EXIFR_FAILED){ __td=await withTimeout(exifr.parse(__lfSrcMeta.tiff,{tiff:true,exif:true,gps:false}),3500); }
+      if(__myLoadSeq!==__loadSeq) return; // EST-09 (v83): descarta o resultado tardio antes de aplicar
+      if(!__td) __td=__lfParseTiffBytes(__lfSrcMeta.tiff);
+      if(__td) found=applyExifData(__td);
+    }catch(e){}
+  }
+  if(__myLoadSeq!==__loadSeq) return; // EST-02: cobre a extração BMFF/TIFF (EXP-02)
   try{ applyFixedExif(); }catch(e){}
   // HEIC/HEIF: o EXIF já foi lido do arquivo ORIGINAL acima; aqui converte
   // pra JPG só pra decodificar, sem perder os dados da moldura.
@@ -1692,7 +2623,11 @@ async function loadFile(file){
   if(_isHeic&&window.heic2any){
     try{
       showToast('Convertendo foto HEIC…');
-      var _conv=await window.heic2any({blob:file,toType:'image/jpeg',quality:0.92});
+      /* V81 (EXP-10): timeout de 20 s na conversão — sem ele, um wasm
+         travado deixava o load sem resposta (o exifr tem 3500 ms e o
+         decode 30 s). No timeout, o catch abaixo tenta o original e o
+         fluxo termina no toast de HEIC, como numa rejeição. */
+      var _conv=await withTimeout(window.heic2any({blob:file,toType:'image/jpeg',quality:0.92}),20000);
       var _cblob=Array.isArray(_conv)?_conv[0]:_conv;
       if(_cblob){
         var _base=String(file.name||'foto').replace(/\.[^.]*$/,'');
@@ -1701,17 +2636,79 @@ async function loadFile(file){
       }
     }catch(e){ decodeFile=file; }
   }
+  if(__myLoadSeq!==__loadSeq) return; // EST-02: cobre a conversão HEIC
   var url=null;
   try{
-    url=URL.createObjectURL(decodeFile);
-    var img=new Image();
-    img.decoding='async';
-    await withTimeout(new Promise(function(res,rej){ img.onload=res; img.onerror=function(){rej(new Error('img'))}; img.src=url; }),30000);
-    state.img=img; state.origW=img.naturalWidth; state.origH=img.naturalHeight;
+    /* V78 (EST-01): teto de megapixels — dimensões do cabeçalho, sem
+       decodificar; acima do teto, decodifica já reduzida. */
+    var _srcW=0, _srcH=0, _capW=0, _capH=0, _capped=false;
+    try{
+      var _probe=await __probeImageSize(decodeFile);
+      if(_probe && _probe.w>0 && _probe.h>0){
+        _srcW=_probe.w; _srcH=_probe.h;
+        if(_probe.w*_probe.h>__MAX_DECODE_PX){
+          var _s=Math.sqrt(__MAX_DECODE_PX/(_probe.w*_probe.h));
+          _capW=Math.max(1,Math.round(_probe.w*_s)); _capH=Math.max(1,Math.round(_probe.h*_s));
+          _capped=true;
+        }
+      }
+    }catch(e){}
+    if(__myLoadSeq!==__loadSeq) return; // EST-02: cobre o probe de dimensões
+    var img=null;
+    if(_capped && window.createImageBitmap){
+      /* Decodifica já reduzida: o bitmap retido tem no máximo o teto.
+         imageOrientation 'from-image' iguala o <img> (que aplica a
+         orientação EXIF sozinho). Sem URL de blob: nada pra revogar. */
+      try{
+        img=await withTimeout(createImageBitmap(decodeFile,{resizeWidth:_capW,resizeHeight:_capH,resizeQuality:'high',imageOrientation:'from-image'}),30000);
+        if(__myLoadSeq!==__loadSeq){ try{ if(img&&img.close) img.close(); }catch(_){} return; } // EST-02: descarta o bitmap obsoleto
+      }catch(e){ img=null; }
+    }
+    if(!img){
+      /* Caminho original (foto normal, probe sem dimensões, ou o resize
+         falhou/recusou): decodifica em resolução cheia. */
+      url=URL.createObjectURL(decodeFile);
+      var _im=new Image();
+      _im.decoding='async';
+      await withTimeout(new Promise(function(res,rej){ _im.onload=res; _im.onerror=function(){rej(new Error('img'))}; _im.src=url; }),30000);
+      if(__myLoadSeq!==__loadSeq){ try{ URL.revokeObjectURL(url); }catch(_){} return; } // EST-02: revoga a PRÓPRIA url, nunca a da foto atual
+      img=_im;
+    }
+    /* V78 (EST-01): state.img pode ser ImageBitmap (caminho com teto)
+       ou <img> (caminho original); __imgW/__imgH leem os dois. */
+    state.img=img; state.origW=__imgW(img); state.origH=__imgH(img);
+    state.srcW=_srcW; state.srcH=_srcH;
+    state.decodedCapped=_capped && !!img && !!img.width && !img.naturalWidth;
+    /* V79 (EXP-03/04): só confirma os segmentos da fonte depois que a
+       foto decodificou — se a carga falhar, nada fica pendurado no state
+       (o JPEG também é capturado pelo artefato, v81 EXP-07; o prepare,
+       passo 3c, continua capturando no APK como reserva). */
+    if(__lfSrcMeta && __lfSrcMeta.built && __lfSrcMeta.built.segments && __lfSrcMeta.built.segments.length){
+      state.origExifSegment=__lfSrcMeta.built.exifSeg||null;
+      state.origPreserveSegments=__lfSrcMeta.built.segments;
+    }
+    /* V81 (EXP-05/EXP-06): normaliza os segmentos de origem antes da
+       exportação — Orientation LONG vira SHORT=1 e o thumbnail IFD1
+       obsoleto é removido. Vale pros segmentos capturados pelo prepare
+       (JPEG no APK, cujo patchOrientation só trata SHORT) e pros
+       montados pelo artefato; idempotente. */
+    try{
+      if(state.origExifSegment) state.origExifSegment=__lfPatchOrientationSeg(state.origExifSegment);
+      if(state.origPreserveSegments&&state.origPreserveSegments.length){
+        state.origPreserveSegments=state.origPreserveSegments.map(function(s){
+          try{
+            if(s&&s.length>10&&s[0]===0xFF&&s[1]===0xE1&&s[4]===0x45&&s[5]===0x78&&s[6]===0x69&&s[7]===0x66&&s[8]===0&&s[9]===0) return __lfPatchOrientationSeg(s);
+          }catch(e){}
+          return s;
+        });
+      }
+    }catch(e){}
     /* V77: revoga a URL do blob da foto ANTERIOR (a da foto atual fica
        viva enquanto ela é a foto em edição, pra o navegador poder
-       re-decodificar se precisar). */
-    if(__loadedImgUrl && __loadedImgUrl!==url){ try{ URL.revokeObjectURL(__loadedImgUrl); }catch(e){} }
+       re-decodificar se precisar). EST-02 (v79): só revoga se a URL
+       guardada ainda for a capturada no início deste load — se outro
+       load concluiu no meio, a URL atual é dele e não se toca nela. */
+    if(__prevImgUrl && __loadedImgUrl===__prevImgUrl && __prevImgUrl!==url){ try{ URL.revokeObjectURL(__prevImgUrl); }catch(e){} }
     __loadedImgUrl=url;
     try{ if(typeof __migrateCropOffsets==='function') __migrateCropOffsets(state.origW,state.origH); }catch(e){}
     // Ajustes do usuário (proporção, moldura, logo, assinatura, marca d'água,
@@ -1722,16 +2719,25 @@ async function loadFile(file){
     $('exIso').value=state.exif.iso; $('exFocal').value=state.exif.focal; $('exDate').value=state.exif.date; var _el=$('exLocation'); if(_el){ _el.value=state.exif.location||prevLoc||''; state.exif.location=_el.value; }
     renderExifBox(found);
     var safeName=String(state.fileName).replace(/[<>&"]/g,'');
-    $('fileInfo').innerHTML='<b>'+safeName+'</b><br>'+state.origW+' × '+state.origH+' px • '+fmtSize(state.fileSize)+(found?' • EXIF ✓':' • sem EXIF');
+    /* V78 (EST-01): se a foto foi reduzida na carga, mostra as
+       dimensões originais junto — o usuário vê o que aconteceu. */
+    var _sizeNote=(state.decodedCapped&&state.srcW&&state.srcH)?' • original '+state.srcW+' × '+state.srcH+' reduzida na carga':'';
+    $('fileInfo').innerHTML='<b>'+safeName+'</b><br>'+state.origW+' × '+state.origH+' px • '+fmtSize(state.fileSize)+(found?' • EXIF ✓':' • sem EXIF')+_sizeNote;
     $('workspace').classList.add('on');
     var tdBtn=$('topDlBtn'); if(tdBtn) tdBtn.disabled=false;
     addRecent(decodeFile);
     showView('editor');
     render();
     (function(){ var h=$('tapHint'); if(h){ h.classList.remove('gone'); setTimeout(function(){ h.classList.add('gone'); },2000); } })();
-    showToast(found?'Foto carregada — EXIF lido e preservado na moldura ✓':'Foto carregada — sem EXIF, preencha os dados em Modelo, Parâmetros e Data no Editar');
+    /* V78 (EST-01): avisa quando a foto foi reduzida na carga (o toast
+       de 'Foto carregada' sozinho esconderia a redução). */
+    var _capNote=(state.decodedCapped&&state.srcW&&state.srcH)?('Foto muito grande ('+state.srcW+' × '+state.srcH+') — carregada em '+state.origW+' × '+state.origH+' pra caber na memória do aparelho. '):'';
+    showToast(_capNote+(found?'Foto carregada — EXIF lido e preservado na moldura ✓':'Foto carregada — sem EXIF, preencha os dados em Modelo, Parâmetros e Data no Editar'));
     try{$('workspace').scrollIntoView({behavior:'smooth',block:'start'});}catch(e){}
   }catch(e){
+    /* EST-02 (v79): falha de um load obsoleto não mostra toast nem
+       revoga nada além da própria URL — a foto nova está carregando. */
+    if(__myLoadSeq!==__loadSeq){ if(url){try{URL.revokeObjectURL(url);}catch(_){}} return; }
     if(url){try{URL.revokeObjectURL(url);}catch(_){}}
     if(_isHeic) showToast('Não consegui abrir esta foto (HEIC) neste aparelho — converta para JPG e tente de novo');
     else if(_isRaw) showToast('Não consegui abrir esta foto (RAW) neste aparelho — converta para JPG e tente de novo');
@@ -1787,10 +2793,19 @@ var FILTER_FX={
   desbotado:'saturate(.6) contrast(.89) brightness(1.09)',
   monoazul:'grayscale(1) sepia(.45) hue-rotate(182deg) saturate(1.7) contrast(1.04) brightness(1.01)'
 };
-function getFilterString(){
+function getFilterString(dw){
   var b=$('inBright').value, c=$('inContrast').value, s=$('inSat').value, blur=$('inBlur').value, temp=parseInt($('inTemp').value);
   var parts=['brightness('+b+'%)','contrast('+c+'%)','saturate('+s+'%)'];
-  if(blur>0) parts.push('blur('+blur+'px)');
+  /* MOT-05 (v81): o blur() do CSS e absoluto em px — 4 px sao 0,29% da
+     largura na previa de 1400 px, mas so 0,15% na exportacao full-res,
+     que saia visivelmente menos desfocada que a previa. Escala o raio
+     pela resolucao do canvas onde o filtro e aplicado (referencia: a
+     previa cheia de 1400 px, que e o que o usuario ve ao ajustar).
+     dw omitido = 1400 (chave de cache e demais chamadores); inBlur=0
+     continua sem efeito. A chave __photoBaseKey usa o valor de
+     referencia e ja carrega dw/edge separadamente, entao nao ha risco
+     de cache velho. */
+  if(blur>0){ var __bw=Math.round(blur*((dw||1400)/1400)*10)/10; if(__bw>0) parts.push('blur('+__bw+'px)'); }
   if(temp>0) parts.push('sepia('+(temp/140)+') saturate(1.1)');
   if(temp<0) parts.push('hue-rotate('+(temp*0.6)+'deg) saturate(1.05)');
   var fx=FILTER_FX[state.filterPreset]; if(fx) parts.push(fx);
@@ -1842,10 +2857,10 @@ function render(){
   try{ renderInner(); }catch(e){ try{showToast('Prévia ajustada para este aparelho');}catch(_){}}
   __lfPerfPush(__lfPerf.main, { ms:+(performance.now()-__t0).toFixed(2) });
 }
-function renderInner(){
+function renderInner(maxEdge){
   if(!state.img) return;
   var img=state.img;
-  var sw=img.naturalWidth, sh=img.naturalHeight, sx=0, sy=0;
+  var sw=__imgW(img), sh=__imgH(img), sx=0, sy=0;
   if(window.__cropRect){ var __cr1=__cropRect(sw,sh); sx=__cr1.x; sy=__cr1.y; sw=__cr1.w; sh=__cr1.h; }
   else if(state.crop!=='free'){
     var target=parseFloat(state.crop), cur=sw/sh;
@@ -1854,25 +2869,36 @@ function renderInner(){
   }
   var rotated = (state.rotation===90||state.rotation===270);
   var iw = rotated? sh : sw, ih = rotated? sw : sh;
-  var scale = Math.min(1, getMaxEdge()/Math.max(iw,ih));
+  /* EXP-01 (v78): a prévia usa o teto de getMaxEdge(); a exportação
+     passa maxEdge=Infinity (resolução original) — ver __renderExportCanvas. */
+  var scale = Math.min(1, (maxEdge||getMaxEdge())/Math.max(iw,ih));
   var dw=Math.round(iw*scale), dh=Math.round(ih*scale);
 
   /* V77: canvas offscreen reutilizado + cache do resultado pós-efeitos.
      Se só moldura/logo/texto mudou, a foto processada é reutilizada:
      a chave cobre tudo que afeta os pixels do `off` (base + efeitos).
-     O desenho da moldura em si continua refeito a cada render. */
+     O desenho da moldura em si continua refeito a cada render.
+     DES-03 (v79): o render reduzido do gesto (maxEdge < teto) usa um slot
+     próprio (__offWorkLo/__offCacheLo). Sem ele, o gesto sobrescreveria o
+     `off` principal em 900 px e a soltura teria que refazer o loop Pro em
+     resolução cheia mesmo quando o gesto só mexeu na moldura. A exportação
+     (Infinity) e a prévia (sem maxEdge) usam o slot principal, como antes. */
+  var __offIsLow=!!(maxEdge && maxEdge < getMaxEdge());
   var __offKey=dw+'x'+dh+'|'+__photoBaseKey()+'|fx|'+__offFxKeyTail();
-  var __offHit=(__offWork && __offCache.key===__offKey && __offWork.width===dw && __offWork.height===dh);
-  if(!__offWork) __offWork=document.createElement('canvas');
-  var off=__offWork;
+  var __offSlotWork=__offIsLow?__offWorkLo:__offWork;
+  var __offSlotCache=__offIsLow?__offCacheLo:__offCache;
+  var __offHit=(__offSlotWork && __offSlotCache.key===__offKey && __offSlotWork.width===dw && __offSlotWork.height===dh);
+  if(!__offSlotWork){ __offSlotWork=document.createElement('canvas'); if(__offIsLow) __offWorkLo=__offSlotWork; else __offWork=__offSlotWork; }
+  var off=__offSlotWork;
   if(off.width!==dw) off.width=dw;
   if(off.height!==dh) off.height=dh;
   var octx=off.getContext('2d'); if(!octx) return;
   if(!__offHit){
-  octx.save(); if(__filterSupported){ try{octx.filter=getFilterString();}catch(e){} }
-  octx.translate(dw/2, dh/2); octx.rotate(state.rotation*Math.PI/180);
-  octx.scale((state.flipH?-1:1)*(rotated? dh/dw : 1), (state.flipV?-1:1)*(rotated? dw/dh : 1));
-  octx.setTransform(1,0,0,1,0,0); if(__filterSupported){ try{octx.filter=getFilterString();}catch(e){} }
+  octx.save(); if(__filterSupported){ try{octx.filter=getFilterString(dw);}catch(e){} }
+  /* MOT-10 (v83): o primeiro bloco translate/rotate/scale foi removido
+     — o setTransform abaixo o descartava antes de qualquer desenho, e
+     o bloco seguinte reaplica a transformada (com fineRot). */
+  octx.setTransform(1,0,0,1,0,0); if(__filterSupported){ try{octx.filter=getFilterString(dw);}catch(e){} }
   octx.translate(dw/2,dh/2); octx.rotate(state.rotation*Math.PI/180); octx.rotate((state.fineRot||0)*Math.PI/180); octx.scale(state.flipH?-1:1, state.flipV?-1:1);
   var w2 = rotated? dh : dw, h2 = rotated? dw : dh;
   var cfF=1;
@@ -1888,7 +2914,7 @@ function renderInner(){
   /* V37: gradiente linear, desfoque seletivo e granulado — só sobre a
      foto (este canvas "off" é a foto, antes da moldura ser composta). */
   if(window.__applyPhotoFx) __applyPhotoFx(off, dw, dh);
-    __offCache.key=__offKey;
+    __offSlotCache.key=__offKey;
   } /* fim do if(!__offHit) — com cache, `off` já tem a foto processada */
 
   var frame=state.frame, padScale=parseInt($('inPad').value)/28;
@@ -3128,19 +4154,38 @@ function logoSvgUri(svg, w, h){
   var s=svg.replace('<svg', '<svg width="'+Math.round(w)+'" height="'+Math.round(h)+'"');
   return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(s);
 }
-function preloadLogoImgs(){
-  if(!window.LOGO_SVG) return;
-  Object.keys(LOGO_SVG).forEach(function(id){
-    var e=LOGO_SVG[id], rec={}, sc=480/e.h;
-    ['d','l'].forEach(function(k){
-      if(!e[k]) return;
-      var img=new Image();
-      img.onload=function(){ if(state.logoBrand===id) scheduleRender(); };
-      img.src=logoSvgUri(e[k], e.w*sc, 480);
-      rec[k]=img;
-    });
-    LOGO_IMGS[id]=rec;
+/* ----- DES-10 (web v83): lazy-load dos logos -----
+   preloadLogoImgs() criava 2 Image (clara+escura, 480 px) por marca
+   no boot — 45 marcas, 79 imagens decodificadas (45 'd' + 34 'l') —
+   e cada onload podia disparar scheduleRender(). Agora nenhuma
+   imagem de logo e criada no boot: __ensureLogoImgs(id) carrega as
+   variantes da marca SO quando ela e usada (selecao na grade ou
+   desenho na moldura via footerLogoMetrics). O registro em
+   LOGO_IMGS[id] acontece ANTES de atribuir src, entao chamadas
+   repetidas durante o decode nao duplicam o Image; o onload
+   re-renderiza quando o decode termina, se a marca ainda for a
+   selecionada — ate la, footerLogoMetrics devolve imgOk=false e o
+   desenho usa o fallback tipografico de sempre. A grade de logos
+   continua usando o SVG inline (LOGO_SVG), sem passar por aqui. */
+function __ensureLogoImgs(id){
+  if(!id || !window.LOGO_SVG || !LOGO_SVG[id]) return null;
+  if(LOGO_IMGS[id]) return LOGO_IMGS[id];
+  var e=LOGO_SVG[id], rec={}, sc=480/e.h;
+  LOGO_IMGS[id]=rec;
+  ['d','l'].forEach(function(k){
+    if(!e[k]) return;
+    var img=new Image();
+    img.onload=function(){ if(state.logoBrand===id) scheduleRender(); };
+    img.src=logoSvgUri(e[k], e.w*sc, 480);
+    rec[k]=img;
   });
+  return rec;
+}
+function preloadLogoImgs(){
+  /* DES-10: nao pre-carrega mais nada no boot — os logos carregam sob
+     demanda em __ensureLogoImgs(). So garante a marca ja selecionada
+     (ex.: restaurada das preferencias), se houver. */
+  if(state.logoBrand) __ensureLogoImgs(state.logoBrand);
 }
 /* Desenha o logo escolhido na biblioteca DENTRO da barra inferior da
    moldura, no lugar do "Mostrar logo": à esquerda da barra, ao lado do
@@ -3165,6 +4210,9 @@ function footerLogoMetrics(barH, maxW, maxH){
   var logoH=Math.max(9, Math.round(barH*frac));
   if(maxH && maxH>0) logoH=Math.min(logoH, Math.round(maxH));
   var svgE=window.LOGO_SVG ? LOGO_SVG[b.id] : null;
+  /* DES-10: carrega a marca sob demanda na 1a vez que a moldura a usa;
+     ate o decode terminar, imgOk=false e o fallback tipografico desenha. */
+  if(svgE && !LOGO_IMGS[b.id]) __ensureLogoImgs(b.id);
   var rec=LOGO_IMGS[b.id];
   var useLight = __barBgLum<0.45;
   var img = rec ? (useLight ? (rec.l || rec.d) : rec.d) : null;
@@ -3232,16 +4280,101 @@ function dataUrlToBlob(u, fmt){
     return new Blob([arr], {type: fmt});
   }catch(e){ return null; }
 }
+/* ---------- EXP-01 (v78): exportação em resolução original ----------
+   Antes, a exportação usava o canvas principal, que tem o teto de
+   getMaxEdge() (1800/2200/2600 px no lado maior): foto 4000×3000 saía
+   2600×1950 e foto 50 MP saía 2600×1950 (~7% dos pixels).
+   Agora a exportação renderiza a moldura completa em resolução original
+   num canvas offscreen (__expCanvas), SÓ no caminho de exportar; a
+   prévia continua com o teto, sem mudar nada no editor.
+   O alvo é a resolução da imagem CARREGADA (__imgW/__imgH de state.img,
+   já após o teto de decodificação do EST-01): para fotos acima desse
+   teto, o teto efetivo de exportação é a resolução decodificada.
+   Guardas de memória: foto acima de __EXP_MAX_PHOTO_MP nem tenta o
+   full-res; se o render full-res ou o toBlob falhar (foto gigante,
+   limite de área do canvas, pouca RAM), cai de volta para o canvas
+   principal — o comportamento de sempre. Nunca trava, nunca piora.
+   A reinserção de EXIF, a qualidade JPEG (1.0) e o PNG sem perda são
+   os mesmos de antes; só muda DE QUAL canvas sai o blob. A reinserção
+   em si continua sendo injetada pelo prepare-www-v4.py (passo 3d),
+   como antes — este arquivo não contém o código EXIF. */
+var __expCanvas=null; // canvas offscreen de exportação (reutilizado)
+var __EXP_MAX_PHOTO_MP=100; // guarda: foto acima disso exporta no teto atual
+var __EXP_MAX_AREA=268435456; // limite de área do canvas (Chrome/WebView)
+function __exportFullDims(){
+  /* Dimensões da foto em resolução original (sem o teto): replica o
+     cálculo de recorte/rotação de renderInner(). Usa __imgW/__imgH
+     (EST-01) porque state.img pode ser ImageBitmap (sem naturalWidth)
+     quando a foto foi decodificada com teto. */
+  if(!state.img) return null;
+  var img=state.img;
+  var sw=__imgW(img), sh=__imgH(img);
+  if(window.__cropRect){ var __cr=__cropRect(sw,sh); sw=__cr.w; sh=__cr.h; }
+  else if(state.crop!=='free'){
+    var target=parseFloat(state.crop), cur=sw/sh;
+    if(cur>target){ sw=sh*target; }
+    else if(cur<target){ sh=sw/target; }
+  }
+  var rotated=(state.rotation===90||state.rotation===270);
+  return { w:Math.round(rotated?sh:sw), h:Math.round(rotated?sw:sh) };
+}
+function __renderExportCanvas(){
+  /* Renderiza a moldura completa em resolução original no canvas
+     offscreen e o devolve; devolve null se não for possível (o
+     chamador usa o canvas principal, no teto atual). Não toca na
+     prévia: os globais `canvas`/`ctx` são trocados e restaurados no
+     finally, e o render é síncrono (nenhum rAF roda no meio). O
+     cache de foto (__offWork/__offCache) é por dimensão, então o
+     próximo render da prévia refaz a foto no teto — um render extra,
+     sem efeito visual. */
+  try{
+    var d=__exportFullDims(); if(!d || !d.w || !d.h) return null;
+    if(d.w*d.h > __EXP_MAX_PHOTO_MP*1000000) return null;
+    if(!__expCanvas) __expCanvas=document.createElement('canvas');
+    var savedCanvas=canvas, savedCtx=ctx;
+    canvas=__expCanvas; ctx=__expCanvas.getContext('2d');
+    try{ renderInner(Infinity); }
+    finally{ canvas=savedCanvas; ctx=savedCtx; }
+    if(!__expCanvas.width || !__expCanvas.height) return null;
+    if(__expCanvas.width*__expCanvas.height > __EXP_MAX_AREA) return null;
+    return __expCanvas;
+  }catch(e){ return null; }
+}
 function getExportFile(cb){
   /* Qualidade sempre máxima: JPG em 1.0 e PNG sem perda — sem ajuste
      pelo usuário (a preferência de qualidade antiga não vale mais). */
   var fmt=$('expFormat').value, qual=1;
   var base=(state.fileName||'foto').replace(/\.[^.]+$/,'');
   var name=base+'-frame'+(fmt==='image/png'?'.png':'.jpg');
-  try{
-    if(canvas.toBlob){ canvas.toBlob(function(blob){ if(blob){cb(blob,name,fmt);return;} try{ cb(dataUrlToBlob(canvas.toDataURL(fmt,qual),fmt),name,fmt); }catch(e){cb(null,name,fmt);} }, fmt, qual); return; }
-    throw new Error('no toBlob');
-  }catch(e){ cb(null,name,fmt); }
+  /* EXP-01: tenta o canvas full-res; qualquer falha cai para o canvas
+     principal (teto atual). O callback recebe também as dimensões
+     reais do arquivo exportado (w, h). A reinserção de EXIF no
+     callback do toBlob é injetada pelo prepare-www-v4.py (passo 3d). */
+  var src=canvas, full=null;
+  try{ full=__renderExportCanvas(); if(full) src=full; }catch(e){ full=null; src=canvas; }
+  var done=false;
+  function finish(blob){
+    if(done) return; done=true;
+    /* V81 (EXP-08): PNG — embute o EXIF no chunk eXIf antes de entregar
+       (o canvas remove os metadados; o JPG continua com a reinserção do
+       prepare). Sem EXIF de origem, o PNG sai como antes. */
+    if(fmt==='image/png'&&blob){
+      __lfEmbedPngExif(blob).then(function(b2){ cb(b2||blob, name, fmt, src.width, src.height); }, function(){ cb(blob, name, fmt, src.width, src.height); });
+      return;
+    }
+    cb(blob, name, fmt, src.width, src.height);
+  }
+  function fallbackToMain(){
+    if(src!==canvas){ src=canvas; tryExport(); }
+    else finish(null);
+  }
+  function tryExport(){
+    try{
+      if(src.toBlob){ src.toBlob(function(blob){ if(blob){finish(blob);return;} try{ var __b2=dataUrlToBlob(src.toDataURL(fmt,qual),fmt); if(__b2){ finish(__b2); return; } }catch(e){} fallbackToMain(); }, fmt, qual); return; }
+      throw new Error('no toBlob');
+    }catch(e){ fallbackToMain(); }
+  }
+  tryExport();
 }
 // --- Entrega da foto exportada: download e compartilhamento ---
 // Ordem das tentativas: ponte nativa do app Android (Capacitor / interface
@@ -3323,16 +4456,30 @@ function anchorDownload(url, name){
   document.body.appendChild(a); a.click();
   setTimeout(function(){ a.remove(); }, 600);
 }
-function openSaveSheet(blob, name, fmt){
+function openSaveSheet(blob, name, fmt, w, h){
   if(currentExport && currentExport.url) { try{ URL.revokeObjectURL(currentExport.url); }catch(e){} }
   var url=URL.createObjectURL(blob);
   currentExport={ blob:blob, name:name, fmt:fmt, url:url };
   var img=$('savePreview'); if(img) img.src=url;
-  var meta=$('saveMeta'); if(meta) meta.textContent=name+' • '+canvas.width+' × '+canvas.height+' px • '+(fmt==='image/png'?'PNG':'JPG');
+  var meta=$('saveMeta'); if(meta) meta.textContent=name+' • '+(w||canvas.width)+' × '+(h||canvas.height)+' px • '+(fmt==='image/png'?'PNG':'JPG');
   var dl=$('saveDownloadBtn'); if(dl){ dl.href=url; dl.setAttribute('download', name); }
   var sh=$('saveSheet'); if(sh) sh.classList.add('open');
 }
-function closeSaveSheet(){ var sh=$('saveSheet'); if(sh) sh.classList.remove('open'); }
+function closeSaveSheet(){
+  var sh=$('saveSheet'); if(sh) sh.classList.remove('open');
+  /* EST-08 (v83): o blob exportado (~2–6 MB) ficava retido até a próxima
+     exportação — openSaveSheet revogava só o anterior. Revoga ao fechar:
+     o link Baixar e o <img> usam a mesma URL, mas o download já foi
+     disparado pelo clique (ou o usuário fechou sem baixar), então nada
+     mais precisa dela. Limpa img/dl/currentExport pra nenhum acesso
+     tardio reusar a URL revogada. */
+  if(currentExport && currentExport.url){ try{ URL.revokeObjectURL(currentExport.url); }catch(e){} }
+  if(currentExport){
+    var img=$('savePreview'); if(img && img.removeAttribute) img.removeAttribute('src');
+    var dl=$('saveDownloadBtn'); if(dl && dl.removeAttribute) dl.removeAttribute('href');
+  }
+  currentExport=null;
+}
 async function shareCurrentExport(){
   if(!currentExport){ closeSaveSheet(); return; }
   var ex=currentExport;
@@ -3340,36 +4487,65 @@ async function shareCurrentExport(){
   if(await webShareFile(ex.blob, ex.name, ex.fmt)){ showToast('Compartilhado ✓'); closeSaveSheet(); return; }
   showToast('Este aparelho não abriu o compartilhar — baixe a foto ou toque e segure nela pra salvar');
 }
+/* EST-03 (v81): trava contra duplo toque em Baixar/Compartilhar — sem
+   ela, dois toques disparam dois toBlob + dois saveImage (foto salva 2x
+   na galeria / duas folhas de compartilhar). A flag e liberada no
+   finally do callback (inclusive em erro e em retorno antecipado) e os
+   botoes ficam desabilitados enquanto durar a exportacao; um erro
+   sincrono em getExportFile tambem libera via catch. */
+var __exporting=false;
+function __setExportBusy(on){
+  __exporting=on;
+  try{
+    document.querySelectorAll('button[onclick*="exportImage()"], button[onclick*="shareImage()"]').forEach(function(b){ b.disabled=on; });
+  }catch(e){}
+}
 function exportImage(){
   if(!state.img) return;
+  if(__exporting) return; /* EST-03: segundo toque durante a exportacao e ignorado */
+  __setExportBusy(true);
   /* V77: a exportação usa o canvas principal — se um render estava
-     adiado (fim de gesto sem o re-render cheio), executa agora. */
+     adiado (fim de gesto sem o re-render cheio), executa agora.
+     V78 (EXP-01): getExportFile renderiza full-res num canvas
+     offscreen; os toasts usam as dimensões reais do arquivo. */
   try{ __flushPendingRenders(); }catch(e){}
   showToast('Gerando a foto em alta resolução…');
-  getExportFile(async function(blob, name, fmt){
+  try{
+  getExportFile(async function(blob, name, fmt, w, h){
+    try{
     if(!blob){ showToast('Não consegui exportar — tente JPG'); return; }
     if(await nativeSaveOrShare(blob, name, fmt, 'download')){
-      showToast('Salvo pelo app ✓ '+canvas.width+' × '+canvas.height+' px');
+      showToast('Salvo pelo app ✓ '+(w||canvas.width)+' × '+(h||canvas.height)+' px');
       return;
     }
     if(isInWebView() || isInFrame()){
       // WebView e iframe bloqueiam o download automático de blob: — abre a
       // tela de salvar com a foto e os caminhos que o aparelho oferece
       // (baixar, compartilhar ou tocar e segurar pra salvar).
-      openSaveSheet(blob, name, fmt);
+      openSaveSheet(blob, name, fmt, w, h);
       showToast('Foto pronta — toque em Baixar ou segure na foto pra salvar');
       return;
     }
     var url=URL.createObjectURL(blob);
     anchorDownload(url, name);
     setTimeout(function(){ URL.revokeObjectURL(url); }, 30000);
-    showToast('Salvo ✓ '+canvas.width+' × '+canvas.height+' px — confira em Downloads/Galeria');
+    showToast('Salvo ✓ '+(w||canvas.width)+' × '+(h||canvas.height)+' px — confira em Downloads/Galeria');
+    }finally{ __setExportBusy(false); }
   });
+  }catch(e){ __setExportBusy(false); showToast('Não consegui exportar — tente JPG'); }
 }
 function shareImage(){
   if(!state.img) return;
+  if(__exporting) return; /* EST-03: segundo toque durante o compartilhamento e ignorado */
+  __setExportBusy(true);
+  /* MOT-06 (v81): descarrega o render adiado antes de gerar o arquivo,
+     igual a exportImage — sem isso o compartilhamento podia sair com os
+     ajustes anteriores ao gesto. */
+  try{ __flushPendingRenders(); }catch(e){}
   showToast('Gerando a foto em alta resolução…');
-  getExportFile(async function(blob, name, fmt){
+  try{
+  getExportFile(async function(blob, name, fmt, w, h){
+    try{
     if(!blob){ showToast('Não consegui gerar a foto'); return; }
     if(await nativeSaveOrShare(blob, name, fmt, 'share')){
       showToast('Abrindo o compartilhar do aparelho ✓');
@@ -3381,9 +4557,11 @@ function shareImage(){
     }
     // Sem Web Share (comum no WebView do Android): abre a tela de salvar,
     // onde dá pra baixar ou salvar pela foto — nunca finge que baixou.
-    openSaveSheet(blob, name, fmt);
+    openSaveSheet(blob, name, fmt, w, h);
     showToast('Foto pronta — use os botões abaixo pra salvar ou compartilhar');
+    }finally{ __setExportBusy(false); }
   });
+  }catch(e){ __setExportBusy(false); showToast('Não consegui gerar a foto'); }
 }
 /* ---------- INICIO: galeria de modelos com categorias no topo ---------- */
 var homeCat='favoritos';
@@ -3459,6 +4637,10 @@ function scrollToPanel(){
 function closeEditSheet(){ /* v17: o painel translúcido antigo foi removido; nada a fechar. */ }
 function openFullscreen(){
   if(!state.img) return;
+  /* MOT-06 (v81): igual a exportImage/shareImage — descarrega o render
+     adiado antes de ler o canvas, senao o fullscreen mostra a foto com
+     os ajustes anteriores ao gesto. */
+  try{ __flushPendingRenders(); }catch(e){}
   try{ $('fsImg').src=canvas.toDataURL('image/jpeg',0.92); $('fsModal').classList.add('open'); }catch(e){}
   var h=$('tapHint'); if(h) h.classList.add('gone');
 }
@@ -3581,9 +4763,40 @@ function peApplySnapshot(s){
   state.crop=s.crop; state.rotation=s.rotation; state.fineRot=s.fineRot||0; state.flipH=s.flipH; state.flipV=s.flipV;
   updateOutputs(); peSyncUI(); peBuildStyles(); render(); peRender(); scheduleSavePrefs();
 }
+/* EST-04 (v81): teto de memoria do historico. Cada snapshot carrega um
+   clone da mascara do pincel (ate ~1100 px, ~4,8 MB); sem teto, 40
+   entradas somam ~144 MB so de mascaras. Quando o total estimado das
+   mascaras nas pilhas passa do teto (~20 MB), os maskCopy dos snapshots
+   mais antigos sao descartados (o resto do snapshot fica intacto).
+   Efeito conhecido e aceitavel: desfazer uma pincelada muito antiga
+   restaura os ajustes sem a pintura daquele passo (__restoreMask(null)
+   limpa a mascara). Mascaras compartilhadas pelo cache de versao
+   (__cloneMask devolve o mesmo canvas p/ varios snapshots) sao contadas
+   uma so vez. peBaseSnap (estado atual) nunca e podado. */
+var __HIST_MASK_CAP=20*1024*1024;
+function __maskBytes(c){ try{ return (c && c.width && c.height)? c.width*c.height*4 : 0; }catch(e){ return 0; } }
+function __historyMaskTotal(){
+  var seen=[], total=0, i, s;
+  function add(c){ if(!c) return; for(var k=0;k<seen.length;k++) if(seen[k]===c) return; seen.push(c); total+=__maskBytes(c); }
+  for(i=0;i<peUndoStack.length;i++){ s=peUndoStack[i]; if(s) add(s.maskCopy); }
+  for(i=0;i<peRedoStack.length;i++){ s=peRedoStack[i]; if(s) add(s.maskCopy); }
+  return total;
+}
+function __pruneHistoryMasks(){
+  try{
+    var i, s, pruned;
+    while(__historyMaskTotal()>__HIST_MASK_CAP){
+      pruned=false;
+      for(i=0;i<peUndoStack.length;i++){ s=peUndoStack[i]; if(s && s.maskCopy){ s.maskCopy=null; pruned=true; break; } }
+      if(!pruned){ for(i=0;i<peRedoStack.length;i++){ s=peRedoStack[i]; if(s && s.maskCopy){ s.maskCopy=null; pruned=true; break; } } }
+      if(!pruned) break;
+    }
+  }catch(e){}
+}
 function pePushHistory(){
   // Empilha o estado ANTERIOR à mudança (peBaseSnap) — chamar antes de alterar.
   peUndoStack.push(peBaseSnap||peSnapshot()); if(peUndoStack.length>40) peUndoStack.shift(); peRedoStack=[];
+  __pruneHistoryMasks();
   peHistoryUI();
 }
 function peCommit(){ peBaseSnap=peSnapshot(); }
@@ -3591,8 +4804,8 @@ function peHistoryUI(){
   var u=$('peUndoBtn'), r=$('peRedoBtn');
   if(u) u.disabled=!peUndoStack.length; if(r) r.disabled=!peRedoStack.length;
 }
-function peUndo(){ if(!peUndoStack.length) return; peRedoStack.push(peSnapshot()); peApplySnapshot(peUndoStack.pop()); peCommit(); peHistoryUI(); }
-function peRedo(){ if(!peRedoStack.length) return; peUndoStack.push(peSnapshot()); peApplySnapshot(peRedoStack.pop()); peCommit(); peHistoryUI(); }
+function peUndo(){ if(!peUndoStack.length) return; peRedoStack.push(peSnapshot()); __pruneHistoryMasks(); peApplySnapshot(peUndoStack.pop()); peCommit(); peHistoryUI(); }
+function peRedo(){ if(!peRedoStack.length) return; peUndoStack.push(peSnapshot()); __pruneHistoryMasks(); peApplySnapshot(peRedoStack.pop()); peCommit(); peHistoryUI(); }
 /* V39: Redefinir — volta TODA a edição ao zero (ajustes, filtro/estilo,
    corte, rotação, espelhos, gradiente, desfoque seletivo e máscara) pra
    recomeçar do zero. Não apaga a foto carregada nem as preferências
@@ -3617,10 +4830,23 @@ function peResetEdits(){
    ajustes (pePushHistory + peCommit) e salva nas preferências. */
 function peResetTool(id){
   var t=peToolDef(id), el=$(id); if(!el) return;
+  /* MOT-09 (v83): o "Desfoque" é uma ferramenta só na UI, mas tem
+     dois controles — inBlur (Total) e state.selBlur (Radial/Pincel).
+     Se o Total já está em 0 e só o seletivo está aplicado, o toque
+     duplo zerava nada e saía sem efeito; zera só o seletivo. */
+  if(id==='inBlur' && (state.selBlur||0)!==0 && parseFloat(el.value)===t.def){
+    pePushHistory();
+    state.selBlur=0; if(window.__syncFxPanels) __syncFxPanels();
+    updateOutputs();
+    peCommit(); peSyncUI(); render(); peRender(); scheduleSavePrefs();
+    showToast(t.name+' zerado');
+    return;
+  }
   if(parseFloat(el.value)===t.def) return;
   pePushHistory();
   el.value=t.def;
   if(id==='inGradI'){ state.gradI=0; if(window.__syncFxPanels) __syncFxPanels(); }
+  if(id==='inBlur'){ state.selBlur=0; if(window.__syncFxPanels) __syncFxPanels(); }
   updateOutputs();
   peCommit(); peSyncUI(); render(); peRender(); scheduleSavePrefs();
   showToast(t.name+' zerado');
@@ -3679,6 +4905,21 @@ function peFilterString(preset){
   var tcs=peFilterTCString(preset); if(tcs) parts.push(tcs);
   return parts.join(' ');
 }
+/* ----- DES-09 (web v83): cache das miniaturas de filtros -----
+   peBuildStyles() fazia wrap.innerHTML='' e redesenhava TODAS as
+   miniaturas da categoria (drawImage da fonte full-res com filtro CSS)
+   a cada troca de filtro, undo/redo e abertura da secao Estilos.
+   Agora cada miniatura e pintada uma so vez por (foto, filtro,
+   Tom/Cor) e guardada num canvas offscreen 152x120; nos rebuilds
+   seguintes ela so e copiada (drawImage 152x120, sem filtro e sem
+   tocar na fonte full-res). A chave e o proprio peFilterString()
+   (efeito do filtro + Tom/Cor guardado); a foto entra via __imgToken
+   (incrementado a cada foto nova em __lfInvalidateCaches) — foto
+   nova limpa o cache. Uma entrada por filtro (max. 20 thumbs,
+   ~73 KB cada): mudar o Tom/Cor de um filtro repinta SO ele. Os
+   botoes continuam recriados a cada chamada (classe active, gear,
+   listeners) como antes; so os pixels da miniatura vem do cache. */
+var __peStyleThumbCache={ token:-1, byFilter:{} };
 function peBuildStyles(){
   var wrap=$('peStyles'); if(!wrap) return;
   wrap.innerHTML='';
@@ -3688,13 +4929,24 @@ function peBuildStyles(){
     var b=document.createElement('button'); b.type='button'; b.className='pe-style'+(state.filterPreset===f.id?' active':''); b.dataset.filter=f.id;
     var cv=document.createElement('canvas'); cv.width=152; cv.height=120; cv.setAttribute('aria-hidden','true');
     if(state.img){
-      try{
-        var x=cv.getContext('2d'); var img=state.img, iw=img.naturalWidth, ih=img.naturalHeight;
-        var target=152/120, cur=iw/ih, sx=0, sy=0, sw=iw, sh=ih;
-        if(cur>target){ sw=ih*target; sx=(iw-sw)/2; } else if(cur<target){ sh=iw/target; sy=(ih-sh)/2; }
-        if(__filterSupported){ try{ x.filter=peFilterString(f.id); }catch(e){} }
-        x.drawImage(img, sx, sy, sw, sh, 0, 0, 152, 120);
-      }catch(e){}
+      /* DES-09: repinta so se (foto, filtro, Tom/Cor) mudou; senao copia a thumb cacheada. */
+      if(__peStyleThumbCache.token!==__imgToken){ __peStyleThumbCache.token=__imgToken; __peStyleThumbCache.byFilter={}; }
+      var __thKey=peFilterString(f.id);
+      var __thHit=__peStyleThumbCache.byFilter[f.id];
+      if(__thHit && __thHit.key===__thKey){
+        try{ cv.getContext('2d').drawImage(__thHit.cv, 0, 0); }catch(e){}
+      } else {
+        try{
+          var x=cv.getContext('2d'); var img=state.img, iw=__imgW(img), ih=__imgH(img);
+          var target=152/120, cur=iw/ih, sx=0, sy=0, sw=iw, sh=ih;
+          if(cur>target){ sw=ih*target; sx=(iw-sw)/2; } else if(cur<target){ sh=iw/target; sy=(ih-sh)/2; }
+          if(__filterSupported){ try{ x.filter=peFilterString(f.id); }catch(e){} }
+          x.drawImage(img, sx, sy, sw, sh, 0, 0, 152, 120);
+          var __thOff=document.createElement('canvas'); __thOff.width=152; __thOff.height=120;
+          __thOff.getContext('2d').drawImage(cv, 0, 0);
+          __peStyleThumbCache.byFilter[f.id]={ key:__thKey, cv:__thOff };
+        }catch(e){}
+      }
     }
     var lb=document.createElement('span'); lb.textContent=f.name;
     b.appendChild(cv); b.appendChild(lb);
@@ -3780,6 +5032,39 @@ function peCroppedDims(){
   if(state.rotation===90||state.rotation===270){ var t=sw; sw=sh; sh=t; }
   return {w:Math.round(sw), h:Math.round(sh)};
 }
+function __peRenderFromOff(){
+  /* DES-02 (v79): prévia cheia derivada do `off` principal por downscale,
+     em vez de re-rodar o loop por pixel (__applyProColor) a 1400 px ao
+     soltar. O `off` é só a foto processada (sem moldura/overlay — a
+     moldura é composta depois, no canvas principal) e já contém base +
+     Cor Pro + gradiente + desfoque + grão, nos mesmos pixels da prévia
+     direta; só muda a reamostragem (2600 -> 1400 em vez de fonte -> 1400).
+     O grão herdado do `off` é o mesmo do principal/exportação (antes a
+     prévia re-sorteava o grão a cada render — ver MOT-02). Qualquer
+     divergência (off ausente, dimensões ou chave desatualizadas, modo
+     form — que mostra a moldura) devolve false e o chamador usa o
+     caminho completo de sempre. */
+  var cv=$('peCanvas'); if(!cv || !state.img || !__offWork) return false;
+  var peEl=$('photoEditor');
+  if(peEl && peEl.classList.contains('form-mode')) return false;
+  var d=peCroppedDims(); if(!d || !d.w || !d.h) return false;
+  var esc=Math.min(1, getMaxEdge()/Math.max(d.w,d.h));
+  var ow=Math.max(2,Math.round(d.w*esc)), oh=Math.max(2,Math.round(d.h*esc));
+  if(__offWork.width!==ow || __offWork.height!==oh) return false;
+  var __offKey=ow+'x'+oh+'|'+__photoBaseKey()+'|fx|'+__offFxKeyTail();
+  if(__offCache.key!==__offKey) return false;
+  var scale=Math.min(1, __peTargetEdge/Math.max(d.w,d.h));
+  var dw=Math.max(2,Math.round(d.w*scale)), dh=Math.max(2,Math.round(d.h*scale));
+  var t0=performance.now();
+  if(cv.width!==dw) cv.width=dw;
+  if(cv.height!==dh) cv.height=dh;
+  var c=cv.getContext('2d'); if(!c) return false;
+  c.drawImage(__offWork, 0, 0, dw, dh);
+  var res=$('peRes'); if(res) res.textContent=d.w+' × '+d.h;
+  __peDirty=false;
+  __lfPerfPush(__lfPerf.pe, { ms:+(performance.now()-t0).toFixed(2), edge:__peTargetEdge, full:true, fromOff:true });
+  return true;
+}
 function peRender(){
   /* V77: durante a interação, a prévia vai pela fila única (coalescida,
      resolução reduzida); fora dela, renderiza na hora, em 1400px. */
@@ -3801,9 +5086,14 @@ function __peRenderNow(full){
     return;
   }
   if(full) __peDirty=false; // um reduzido pendente não sobrescreve o cheio
+  /* DES-02 (v79): ao soltar, a prévia cheia vinha de um 2º passo completo
+     (loop Pro a 1400 px) logo após o principal (loop Pro até 2600 px).
+     Deriva do `off` por downscale quando ele está fresco; senão, o caminho
+     completo abaixo roda como antes. */
+  if(full && __peRenderFromOff()) return;
   var t0=performance.now();
   var img=state.img;
-  var sw=img.naturalWidth, sh=img.naturalHeight, sx=0, sy=0;
+  var sw=__imgW(img), sh=__imgH(img), sx=0, sy=0;
   if(window.__cropRect){ var __cr2=__cropRect(sw,sh); sx=__cr2.x; sy=__cr2.y; sw=__cr2.w; sh=__cr2.h; }
   else if(state.crop!=='free'){
     var target=parseFloat(state.crop), cur=sw/sh;
@@ -3825,12 +5115,14 @@ function __peRenderNow(full){
      vinheta não é refeito; só os efeitos por pixel rodam de novo. */
   var __bk=edge+'|'+__photoBaseKey();
   var __baseHit=(__peBase.cv && __peBase.key===__bk && __peBase.edge===edge);
+  var __baseMs=0; /* DES-05 (v81): tempo do rebuild da base, excluído do ms da adaptação */
   if(!__baseHit){
+    var __bt0=performance.now();
     if(!__peBase.cv) __peBase.cv=document.createElement('canvas');
     if(__peBase.cv.width!==dw) __peBase.cv.width=dw;
     if(__peBase.cv.height!==dh) __peBase.cv.height=dh;
     var bc=__peBase.cv.getContext('2d'); if(!bc) return;
-    bc.save(); if(__filterSupported){ try{ bc.filter=getFilterString(); }catch(e){} }
+    bc.save(); if(__filterSupported){ try{ bc.filter=getFilterString(dw); }catch(e){} }
     bc.translate(dw/2, dh/2); bc.rotate(state.rotation*Math.PI/180); bc.rotate((state.fineRot||0)*Math.PI/180); bc.scale(state.flipH?-1:1, state.flipV?-1:1);
     var w2=rotated?dh:dw, h2=rotated?dw:dh, cf=1;
     if(state.fineRot){ var fa=Math.abs(state.fineRot)*Math.PI/180, fc=Math.cos(fa), fsn=Math.sin(fa); cf=Math.max((w2*fc+h2*fsn)/w2, (w2*fsn+h2*fc)/h2); }
@@ -3843,14 +5135,26 @@ function __peRenderNow(full){
       bc.fillStyle=g; bc.fillRect(0,0,dw,dh);
     }
     __peBase.key=__bk; __peBase.edge=edge;
+    /* DES-07 (v81): snapshot dos pixels-base (cópia — não alia o canvas):
+       as passadas seguintes copiam daqui p/ o buffer de trabalho em vez
+       de alocar um ImageData novo por passada em getImageData. */
+    try{ var __bpx=bc.getImageData(0,0,dw,dh); __peBase.px=__bpx.data; }catch(e){ __peBase.px=null; }
+    __baseMs=performance.now()-__bt0;
   }
   c.drawImage(__peBase.cv, 0, 0);
-  if(window.__applyPhotoFx) __applyPhotoFx(cv, dw, dh);
+  if(window.__applyPhotoFx) __applyPhotoFx(cv, dw, dh, __peBase.px);
   var d=peCroppedDims(); var res=$('peRes'); if(res) res.textContent=d.w+' × '+d.h;
-  var ms=performance.now()-t0;
+  /* DES-05 (v81): a adaptação mede só o custo estável — o rebuild da base
+     (miss) é pontual e inflava o ms do quadro, forçando outro degrau p/
+     baixo logo após cada troca de edge (800→560→480). */
+  var ms=performance.now()-t0-__baseMs;
   if(!full){
-    /* Adaptação da resolução: quadro lento -> baixa; quadro com folga -> sobe. */
-    if(ms>34) __peCurEdge=Math.max(480, Math.round(__peCurEdge*0.7));
+    /* Adaptação da resolução: quadro lento -> baixa; quadro com folga -> sobe.
+       DES-01 (v78): com a Cor Pro ativa o piso cai de 480 para 320 px —
+       o loop LUT-izado é mais barato, mas o telefone é mais lento que a VM
+       de medição, e o piso de 480 px não deixava a adaptação descer o
+       bastante para caber no quadro. Sem Pro ativa o piso continua 480. */
+    if(ms>34) __peCurEdge=Math.max((typeof __proIsActive==='function' && __proIsActive())?320:480, Math.round(__peCurEdge*0.7));
     else if(ms<12) __peCurEdge=Math.min(__peTargetEdge, Math.round(__peCurEdge*1.25));
   }
   __lfPerfPush(__lfPerf.pe, { ms:+ms.toFixed(2), edge:edge, full:!!full });
@@ -3867,6 +5171,11 @@ function openPhotoEditor(){
   peRender();
 }
 function closePhotoEditor(){
+  /* DES-03 (v79): se um gesto ficou aberto (ex.: soltura sem 'change'),
+     fechar o editor descarrega o principal cheio — sem isso o canvas
+     principal poderia ficar na resolução reduzida do gesto. No-op quando
+     não há nada pendente. */
+  try{ __flushPendingRenders(); }catch(e){}
   try{ if(typeof __peViewReset==='function') __peViewReset(); }catch(e){}
   var pe=$('photoEditor'); if(pe){ pe.classList.remove('open'); pe.setAttribute('aria-hidden','true'); }
 }
@@ -3877,7 +5186,7 @@ function closePhotoEditor(){
     sl.addEventListener('pointerdown', armSl);
     sl.addEventListener('focus', armSl);
     sl.addEventListener('input', function(){
-      armSl(); __beginInteraction(); /* V77: arraste -> prévia reduzida + principal adiado */
+      armSl(); __beginInteraction('peSlider'); /* V77: arraste -> prévia reduzida + principal adiado */
       var el=$(peTool); if(!el) return;
       el.value=sl.value; updateOutputs();
       /* V39: na ferramenta Gradiente, o slider grande é a intensidade —
@@ -3886,8 +5195,8 @@ function closePhotoEditor(){
       $('peAdjVal').textContent=peDispVal(peToolDef(peTool), sl.value);
       scheduleRender(); peRender();
     });
-    sl.addEventListener('change', function(){ slArmed=false; peCommit(); peSyncUI(); __endInteraction(); scheduleSavePrefs(); });
-    sl.addEventListener('blur', function(){ try{ __endInteraction(); }catch(e){} }); /* V77: fim do arraste mesmo sem 'change' */
+    sl.addEventListener('change', function(){ slArmed=false; peCommit(); peSyncUI(); __endInteraction('peSlider'); scheduleSavePrefs(); });
+    sl.addEventListener('blur', function(){ try{ __endInteraction('peSlider'); }catch(e){} }); /* V77: fim do arraste mesmo sem 'change' */
   }
   var rt=$('peRot'), rtArmed=false;
   if(rt){
@@ -3895,13 +5204,13 @@ function closePhotoEditor(){
     rt.addEventListener('pointerdown', armRt);
     rt.addEventListener('focus', armRt);
     rt.addEventListener('input', function(){
-      armRt(); __beginInteraction(); /* V77 */
+      armRt(); __beginInteraction('peRot'); /* V77 */
       state.fineRot=parseInt(rt.value)||0;
       var rv=$('peRotVal'); if(rv) rv.textContent=state.fineRot+'°';
       scheduleRender(); peRender();
     });
-    rt.addEventListener('change', function(){ rtArmed=false; peCommit(); __endInteraction(); scheduleSavePrefs(); });
-    rt.addEventListener('blur', function(){ try{ __endInteraction(); }catch(e){} }); /* V77 */
+    rt.addEventListener('change', function(){ rtArmed=false; peCommit(); __endInteraction('peRot'); scheduleSavePrefs(); });
+    rt.addEventListener('blur', function(){ try{ __endInteraction('peRot'); }catch(e){} }); /* V77 */
   }
   document.querySelectorAll('#peStyleCats .pe-style-cat').forEach(function(b){
     b.addEventListener('click', function(){
@@ -3928,15 +5237,15 @@ function closePhotoEditor(){
   });
   var armed=false;
   function arm(){ if(!armed){ armed=true; pePushHistory(); } }
-  function finish(){ if(!armed) return; armed=false; peCommit(); peBuildStyles(); __endInteraction(); scheduleSavePrefs(); }
-  function apply(t, c){ __beginInteraction(); /* V77 */ peSetFilterTC(state.filterPreset, t, c); peSyncTonePanel(); scheduleRender(); peRender(); scheduleSavePrefs(); }
+  function finish(){ if(!armed) return; armed=false; peCommit(); peBuildStyles(); __endInteraction('tone'); scheduleSavePrefs(); }
+  function apply(t, c){ __beginInteraction('tone'); /* V77 */ peSetFilterTC(state.filterPreset, t, c); peSyncTonePanel(); scheduleRender(); peRender(); scheduleSavePrefs(); }
   function fromSliders(){ apply(parseInt(st.value)||0, parseInt(sc.value)||0); }
   [st, sc].forEach(function(el){
     el.addEventListener('pointerdown', arm);
     el.addEventListener('focus', arm);
     el.addEventListener('input', function(){ arm(); fromSliders(); });
     el.addEventListener('change', finish);
-    el.addEventListener('blur', function(){ try{ __endInteraction(); }catch(e){} }); /* V77 */
+    el.addEventListener('blur', function(){ try{ __endInteraction('tone'); }catch(e){} }); /* V77 */
   });
   if(pad){
     var dragging=false;
@@ -4033,6 +5342,9 @@ function buildLogoGallery(){
   });
 }
 function selectBrandLogo(id){
+  /* DES-10: comeca o decode da marca na selecao, pra ela ja estar
+     pronta (ou quase) quando o render() abaixo desenhar a moldura. */
+  if(id) __ensureLogoImgs(id);
   state.logoBrand=id;
   document.querySelectorAll('.logo-tile').forEach(function(t){ t.classList.toggle('active', t.dataset.brand===id); });
   var b=logoById(id);
@@ -4045,7 +5357,13 @@ function selectBrandLogo(id){
   buildLogoGallery();
   preloadLogoImgs();
   var cb=$('logoClearBtn'); if(cb) cb.addEventListener('click', function(){ selectBrandLogo(null); });
-  var sz=$('inLogoSize'); if(sz) sz.addEventListener('input', function(){ state.logoSize=parseInt(sz.value); $('oLogoSize').textContent=sz.value+'%'; scheduleRender(); });
+  var sz=$('inLogoSize'); if(sz){ /* DES-03 (v79): gesto com begin/end, como os demais sliders do form. */
+    sz.addEventListener('input', function(){ __beginInteraction('logoSize'); state.logoSize=parseInt(sz.value); $('oLogoSize').textContent=sz.value+'%'; scheduleRender(); });
+    sz.addEventListener('change', function(){ try{ __endInteraction('logoSize'); }catch(e){} });
+    sz.addEventListener('blur', function(){ try{ __endInteraction('logoSize'); }catch(e){} });
+    sz.addEventListener('pointerup', function(){ try{ __endInteraction('logoSize'); }catch(e){} });
+    sz.addEventListener('pointercancel', function(){ try{ __endInteraction('logoSize'); }catch(e){} });
+  }
 })();
 /* Fotos de exemplo da Home (v76): fotos REAIS de banco de imagens
    gratuito (Pexels — licença livre, incl. uso comercial), embutidas no
@@ -4568,11 +5886,18 @@ var __maskCanvas=null, __maskHas=false, __brushErase=false;
 function __ensureMask(){
   if(__maskCanvas) return __maskCanvas;
   if(!state.img) return null;
-  var cr=__cropRect(state.origW||state.img.naturalWidth, state.origH||state.img.naturalHeight);
+  var cr=__cropRect(state.origW||__imgW(state.img), state.origH||__imgH(state.img));
   var mw=Math.max(64, Math.min(1100, cr.w));
   var mh=Math.max(64, Math.round(mw*cr.h/cr.w));
   __maskCanvas=document.createElement('canvas'); __maskCanvas.width=mw; __maskCanvas.height=mh;
-  var mc=__maskCanvas.getContext('2d'); mc.fillStyle='#000'; mc.fillRect(0,0,mw,mh);
+  /* V78 (MOT-01): a máscara é um matte ALFA — fundo TRANSPARENTE (alfa
+     0), traços brancos opacos. Antes ela nascia preenchida de '#000'
+     opaco (alfa 255 em tudo): o 'destination-out' do desfoque apagava a
+     cópia desfocada INTEIRA (o Pincel não desfocava nada) e, invertido,
+     o 'destination-in' mantinha a foto inteira desfocada; o overlay
+     tingia a foto inteira de laranja. O canvas novo já nasce
+     transparente; o clearRect deixa o contrato explícito. */
+  __maskCanvas.getContext('2d').clearRect(0,0,mw,mh);
   __maskHas=false;
   return __maskCanvas;
 }
@@ -4603,6 +5928,34 @@ function __restoreMask(c){
 }
 
 /* ---------- Efeitos sobre a foto: gradiente, desfoque seletivo, granulado ---------- */
+/* MOT-11 (web v83): gradiente e grão usam fillRect com source-over /
+   'overlay' — num pixel transparente da foto eles criariam alfa onde
+   não havia (só visível na prévia do editor com PNG transparente; na
+   exportação o fundo opaco some com isso). A guarda tira um snapshot
+   do alfa ANTES do efeito e restaura depois com destination-in, só
+   nesses dois efeitos — o desfoque seletivo não é tocado (o bleed do
+   blur pra fora da silhueta continua como antes). Num canvas já
+   opaco o alfa é 1 em toda parte e a guarda é no-op. Os dois call
+   sites de __applyPhotoFx (renderInner: canvas "off"; peRender:
+   canvas da prévia) recebem só a foto aqui, sem moldura — a guarda
+   nunca apaga conteúdo da moldura. */
+var __alphaGuardCv=null;
+function __alphaGuardSnap(c, dw, dh){
+  try{
+    if(!__alphaGuardCv) __alphaGuardCv=document.createElement('canvas');
+    var gc=__alphaGuardCv;
+    if(gc.width!==dw) gc.width=dw;
+    if(gc.height!==dh) gc.height=dh;
+    var gx=gc.getContext('2d'); if(!gx) return null;
+    gx.clearRect(0,0,dw,dh);
+    gx.drawImage(c.canvas,0,0);
+    return gc;
+  }catch(e){ return null; }
+}
+function __alphaGuardApply(c, guard){
+  if(!guard) return;
+  try{ c.save(); c.globalCompositeOperation='destination-in'; c.drawImage(guard,0,0); c.restore(); }catch(e){}
+}
 function __applyGradient(c, dw, dh){
   var I=state.gradI||0; if(!I) return;
   var ang=(state.gradA||0)*Math.PI/180;
@@ -4614,12 +5967,14 @@ function __applyGradient(c, dw, dh){
   var p1=Math.max(0, Math.min(1, (state.gradP!=null?state.gradP:0.5)+f/2));
   var col=I<0?'0,0,0':'255,255,255';
   var a=Math.min(0.85, Math.abs(I)/100*0.85);
+  var guard=__alphaGuardSnap(c, dw, dh);
   var g=c.createLinearGradient(cx-ux*L, cy-uy*L, cx+ux*L, cy+uy*L);
   g.addColorStop(0,'rgba('+col+','+a+')');
   g.addColorStop(Math.max(0.001,p0),'rgba('+col+','+a+')');
   g.addColorStop(Math.min(0.999,p1),'rgba('+col+',0)');
   g.addColorStop(1,'rgba('+col+',0)');
   c.save(); c.fillStyle=g; c.fillRect(0,0,dw,dh); c.restore();
+  __alphaGuardApply(c, guard);
 }
 /* V77: canvases temporários do desfoque seletivo reutilizados (eram 2
    alocações em resolução cheia por render). O uso é síncrono e cada
@@ -4631,6 +5986,11 @@ function __sharpMaskCanvas(dw, dh){
   if(m.width!==dw) m.width=dw;
   if(m.height!==dh) m.height=dh;
   var mc=m.getContext('2d'); if(!mc) return null;
+  /* V78 (MOT-01): o canvas é reutilizado entre modos — limpa antes de
+     desenhar, senão o gradiente radial anterior sobreviveria sob a
+     máscara do pincel (agora transparente no fundo) e desfocaria a área
+     errada. Antes, a máscara opaca cobria tudo e escondia isso. */
+  mc.clearRect(0,0,dw,dh);
   if(state.blurMode==='radial'){
     var cx=state.radX*dw, cy=state.radY*dh, r=state.radR*Math.min(dw,dh);
     var soft=0.15+(state.selFeather/100)*0.85;
@@ -4686,6 +6046,23 @@ function __applySelectiveBlur(target, dw, dh){
   tc.save(); tc.drawImage(bc,0,0); tc.restore();
 }
 var __noiseTiles=null;
+/* MOT-02 (web v79): granulado determinístico. Antes, __applyGrain
+   sorteava tile e deslocamento com Math.random() a cada chamada: a
+   prévia "piscava" a cada quadro de arraste e duas exportações com
+   grão > 0 podiam diferir em bytes. Agora o padrão é derivado de um
+   seed, sem nenhum Math.random() no caminho:
+   (1) os 4 tiles são gerados uma vez com um PRNG de seed fixo — os
+   mesmos em toda sessão e reinício do app;
+   (2) tile + deslocamento vêm de um PRNG com seed = hash(foto + valor
+   do grão). O seed é função só dos parâmetros de efeito, nunca do
+   quadro: durante um arraste (qualquer slider) o grão fica parado, e
+   prévia e exportação com os mesmos ajustes têm o mesmo grão, em
+   qualquer resolução. O grão só muda quando muda o valor do slider
+   ou a foto. Não foi usado o hash de __offFxKeyTail(): ele muda a
+   cada ajuste de Cor Pro/gradiente/desfoque, e o grão voltaria a
+   sortear a cada quadro durante esses arrastes. */
+function __grainHash(s){ var h=2166136261; s=String(s); for(var i=0;i<s.length;i++){ h^=s.charCodeAt(i); h=Math.imul(h,16777619); } return h>>>0; }
+function __grainRand(seed){ var a=seed>>>0; return function(){ a|=0; a=a+0x6D2B79F5|0; var t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
 function __applyGrain(c, dw, dh){
   var el=$('inGrain'); if(!el) return;
   var amt=parseInt(el.value)||0; if(amt<=0) return;
@@ -4698,26 +6075,36 @@ function __applyGrain(c, dw, dh){
      visível também na exportação, em qualquer valor do slider. */
   if(!__noiseTiles){
     __noiseTiles=[];
+    var __tileRng=__grainRand(0x4C454E5A); /* seed fixo ('LENZ'): tiles idênticos sempre */
     for(var n=0;n<4;n++){
       var nc=document.createElement('canvas'); nc.width=256; nc.height=256;
       var nx=nc.getContext('2d'); var id=nx.createImageData(256,256); var d=id.data;
-      for(var i=0;i<d.length;i+=4){ var v=Math.round(128+(Math.random()*2-1)*44); if(v<0)v=0; if(v>255)v=255; d[i]=v; d[i+1]=v; d[i+2]=v; d[i+3]=255; }
+      for(var i=0;i<d.length;i+=4){ var v=Math.round(128+(__tileRng()*2-1)*44); if(v<0)v=0; if(v>255)v=255; d[i]=v; d[i+1]=v; d[i+2]=v; d[i+3]=255; }
       nx.putImageData(id,0,0); __noiseTiles.push(nc);
     }
   }
-  var tile=__noiseTiles[Math.floor(Math.random()*__noiseTiles.length)];
+  /* Seed determinístico por (foto, valor do grão): mesmo ajuste ⇒
+     mesmo tile e mesmo deslocamento, em todo quadro e exportação. */
+  var __grng=__grainRand(__grainHash(__imgToken+'|grain|'+amt));
+  var tile=__noiseTiles[Math.floor(__grng()*__noiseTiles.length)];
+  var guard=__alphaGuardSnap(c, dw, dh);
   c.save();
   try{ c.globalCompositeOperation='overlay'; }catch(e){}
   c.globalAlpha=Math.min(0.8, amt/100*0.8);
   var pat=null;
   try{ pat=c.createPattern(tile,'repeat'); }catch(e){}
   if(pat){
-    var gs=1.5;
-    c.translate(-Math.floor(Math.random()*128), -Math.floor(Math.random()*128));
+    /* MOT-05 (v81): o tile de 256 px com escala fixa 1,5x era
+       relativamente mais fino na exportacao que na previa — escala o
+       tile pela resolucao do canvas (referencia 1400 px, igual ao
+       Desfoque Total). Em 1400 px o fator continua 1,5x. */
+    var gs=1.5*(dw/1400);
+    c.translate(-Math.floor(__grng()*128), -Math.floor(__grng()*128));
     c.scale(gs,gs);
     c.fillStyle=pat; c.fillRect(0,0,dw/gs+256,dh/gs+256);
   }
   c.restore();
+  __alphaGuardApply(c, guard);
 }
 function __applyPhotoFx(target, dw, dh){
   var c=target.getContext('2d'); if(!c) return;
@@ -4760,12 +6147,12 @@ function __syncFxPanels(){
     el.addEventListener('pointerdown', function(){ if(!armed){ armed=true; armHist(); } });
     el.addEventListener('input', function(){
       if(!armed){ armed=true; armHist(); }
-      __beginInteraction(); /* V77 */
+      __beginInteraction('fx:'+pair[0]); /* V77 */
       state[pair[1]]=parseInt(el.value)||0;
       __syncFxPanels(); upd();
     });
-    el.addEventListener('change', function(){ armed=false; peCommit(); __endInteraction(); });
-    el.addEventListener('blur', function(){ try{ __endInteraction(); }catch(e){} });
+    el.addEventListener('change', function(){ armed=false; peCommit(); __endInteraction('fx:'+pair[0]); });
+    el.addEventListener('blur', function(){ try{ __endInteraction('fx:'+pair[0]); }catch(e){} });
   });
   [['inSelBlur','selBlur'],['inSelFeather','selFeather'],['inBrush','brushSize']].forEach(function(pair){
     var el=$(pair[0]); if(!el) return;
@@ -4773,12 +6160,12 @@ function __syncFxPanels(){
     el.addEventListener('pointerdown', function(){ if(!armed){ armed=true; armHist(); } });
     el.addEventListener('input', function(){
       if(!armed){ armed=true; armHist(); }
-      __beginInteraction(); /* V77 */
+      __beginInteraction('fx:'+pair[0]); /* V77 */
       state[pair[1]]=parseInt(el.value)||0;
       __syncFxPanels(); upd();
     });
-    el.addEventListener('change', function(){ armed=false; peCommit(); __endInteraction(); });
-    el.addEventListener('blur', function(){ try{ __endInteraction(); }catch(e){} });
+    el.addEventListener('change', function(){ armed=false; peCommit(); __endInteraction('fx:'+pair[0]); });
+    el.addEventListener('blur', function(){ try{ __endInteraction('fx:'+pair[0]); }catch(e){} });
   });
   var rr=$('inRadR');
   if(rr){
@@ -4786,12 +6173,12 @@ function __syncFxPanels(){
     rr.addEventListener('pointerdown', function(){ if(!armedR){ armedR=true; armHist(); } });
     rr.addEventListener('input', function(){
       if(!armedR){ armedR=true; armHist(); }
-      __beginInteraction(); /* V77 */
+      __beginInteraction('fxRad'); /* V77 */
       state.radR=(parseInt(rr.value)||32)/100;
       __syncFxPanels(); upd();
     });
-    rr.addEventListener('change', function(){ armedR=false; peCommit(); __endInteraction(); });
-    rr.addEventListener('blur', function(){ try{ __endInteraction(); }catch(e){} });
+    rr.addEventListener('change', function(){ armedR=false; peCommit(); __endInteraction('fxRad'); });
+    rr.addEventListener('blur', function(){ try{ __endInteraction('fxRad'); }catch(e){} });
   }
   document.querySelectorAll('[data-blurmode]').forEach(function(b){
     b.addEventListener('click', function(){
@@ -4808,7 +6195,7 @@ function __syncFxPanels(){
   if(eb) eb.addEventListener('click', function(){ __brushErase=true; __syncFxPanels(); });
   if(cb) cb.addEventListener('click', function(){
     pePushHistory();
-    var m=__ensureMask(); if(m){ var mc=m.getContext('2d'); mc.fillStyle='#000'; mc.fillRect(0,0,m.width,m.height); __maskHas=false; __maskVersion++; /* V77 */ }
+    var m=__ensureMask(); if(m){ var mc=m.getContext('2d'); mc.clearRect(0,0,m.width,m.height); __maskHas=false; __maskVersion++; /* V77 */ }
     peCommit(); upd(); __drawFxOverlay();
     showToast('Máscara limpa');
   });
@@ -4848,7 +6235,13 @@ function __peViewReset(){ __peView.z=1; __peView.tx=0; __peView.ty=0; __peViewAp
   peShowSection=function(name){ __peSection=name; origShow(name); __drawFxOverlay(); __peViewReset(); };
   var origRender=peRender;
   peRender=function(){
-    origRender(); __drawFxOverlay();
+    origRender();
+    /* DES-06 (v81): durante a interação origRender() só enfileira um rAF
+       e o callback dele já desenha o overlay — desenhar aqui duplicava o
+       overlay (e o drawImage da máscara em tamanho cheio) por evento de
+       entrada. Fora da interação o render é síncrono e não há rAF, então
+       o overlay continua sendo desenhado aqui, 1× por quadro. */
+    if(!__peInteracting) __drawFxOverlay();
     var cv=$('peCanvas');
     if(cv){
       if(__peView.cw!==cv.width||__peView.ch!==cv.height){
@@ -4977,7 +6370,7 @@ function __drawFxOverlay(){
     /* Nas seções de moldura/EXIF (form-mode) só vale o zoom de
        visualização; os gestos de ferramenta não existem ali. */
     if(pe.classList.contains('form-mode') && mode!=='view') return;
-    __beginInteraction(); /* V77: gesto -> prévia reduzida + principal adiado */
+    __beginInteraction('peBox'); /* V77: gesto -> prévia reduzida + principal adiado */
     pts[ev.pointerId]={x:ev.clientX, y:ev.clientY};
     maxPts=Math.max(maxPts, Object.keys(pts).length);
     if(Object.keys(pts).length===1){
@@ -5093,7 +6486,7 @@ function __drawFxOverlay(){
     }
     if(!Object.keys(pts).length){
       if(histArmed){ histArmed=false; peCommit(); scheduleSavePrefs(); }
-      __endInteraction(); /* V77: fim do gesto -> prévia cheia + principal */
+      __endInteraction('peBox'); /* V77: fim do gesto -> prévia cheia + principal */
       mode=null; lastDist=0; paintAt._lx=null; maxPts=0; tapStart=null;
       if(singleTap){
         var now=Date.now();
@@ -5120,7 +6513,7 @@ function __drawFxOverlay(){
         handleActive=true;
         try{ el.setPointerCapture(ev.pointerId); }catch(e){}
         pePushHistory();
-        __beginInteraction(); /* V77: arraste da alça -> prévia reduzida + principal adiado */
+        __beginInteraction('cropHandle'); /* V77: arraste da alça -> prévia reduzida + principal adiado */
         var r=box.getBoundingClientRect();
         var pc2=$('peCanvas');
         var cx=r.left+(pc2.offsetLeft||0)+(pc2.offsetWidth||0)/2;
@@ -5140,7 +6533,7 @@ function __drawFxOverlay(){
           el.removeEventListener('pointercancel', up);
           handleActive=false;
           peCommit(); scheduleSavePrefs();
-          __endInteraction(); /* V77: fim do gesto -> prévia cheia + principal */
+          __endInteraction('cropHandle'); /* V77: fim do gesto -> prévia cheia + principal */
         };
         el.addEventListener('pointermove', mv);
         el.addEventListener('pointerup', up);
@@ -5384,7 +6777,7 @@ collectPrefs=function(){ var p=__proOrigCollect(); try{ p.state.pro=JSON.parse(J
 var PRO_PRESETS=[
   { id:'retrato', name:'Retrato quente', grain:8, desat:0.08,
     curves:{ rgb:[[0,14],[64,58],[192,198],[255,246]] },
-    hsl:{ orange:{h:0,s:10,l:5}, red:{h:0,s:6,l:2}, yellow:{h:0,s:-6,l:0} },
+    hsl:{ orange:{h:0,s:10,l:12}, red:{h:0,s:6,l:2}, yellow:{h:0,s:-6,l:0} },
     split:{ shadow:'#3a2e22', high:'#ffc98a', intensity:38, balance:15 } },
   { id:'cinema', name:'Cinema', grain:6, desat:0,
     curves:{ rgb:[[0,4],[64,52],[192,205],[255,252]] },
@@ -5400,7 +6793,7 @@ var PRO_PRESETS=[
     split:{ shadow:'#4a3421', high:'#f7dcae', intensity:42, balance:10 } },
   { id:'verao', name:'Verão', grain:0, desat:0,
     curves:{ rgb:[[0,0],[64,60],[192,200],[255,255]] },
-    hsl:{ orange:{h:0,s:24,l:2}, yellow:{h:0,s:18,l:0}, green:{h:0,s:16,l:0}, cyan:{h:0,s:14,l:0}, blue:{h:0,s:10,l:0} },
+    hsl:{ orange:{h:0,s:24,l:4}, yellow:{h:0,s:18,l:0}, green:{h:0,s:16,l:0}, cyan:{h:0,s:14,l:0}, blue:{h:0,s:10,l:0} },
     split:{ shadow:'#274b63', high:'#ffd9a3', intensity:30, balance:20 } }
 ];
 function proPresetById(id){ for(var i=0;i<PRO_PRESETS.length;i++) if(PRO_PRESETS[i].id===id) return PRO_PRESETS[i]; return null; }
@@ -5408,7 +6801,32 @@ function proPresetById(id){ for(var i=0;i<PRO_PRESETS.length;i++) if(PRO_PRESETS
 /* ----- Curvas: LUT de 256 posições por canal, com interpolação
    cúbica monotônica (Fritsch–Carlson) entre os pontos do usuário —
    a curva nunca oscila nem inverte entre dois pontos. ----- */
+/* ----- DES-08 (web v83): cache das LUTs de curvas -----
+   __applyProColor chamava proCurveLUT 4x por passada (rgb+r+g+b) e
+   proDrawCurve mais 1x, sempre reconstruindo a mesma LUT de 256
+   posicoes (0,01 ms por construcao — nao era o gargalo, mas e
+   desperdicio puro). A LUT e funcao pura dos pontos, entao o cache e
+   chaveado pelo JSON dos pontos ordenados; mudar um ponto muda a
+   chave e invalida. Teto de 8 entradas (FIFO): as 4 curvas ativas +
+   as dos presets das miniaturas; sem teto, cada ponto arrastado
+   criaria uma entrada nova. Os consumidores so LEEM a LUT devolvida
+   (proCombineLUT e proDrawCurve), entao devolver o mesmo array e seguro. */
+var __proCurveLUTCache={ map:{}, order:[] };
+function __proCurveLUTKey(pts){
+  var P=pts.map(function(p){ return [p[0],p[1]]; }).sort(function(a,b){ return a[0]-b[0]; });
+  return JSON.stringify(P);
+}
 function proCurveLUT(pts){
+  var key=__proCurveLUTKey(pts);
+  var hit=__proCurveLUTCache.map[key];
+  if(hit) return hit;
+  var lut=__proCurveLUTBuild(pts);
+  __proCurveLUTCache.map[key]=lut;
+  __proCurveLUTCache.order.push(key);
+  while(__proCurveLUTCache.order.length>8){ delete __proCurveLUTCache.map[__proCurveLUTCache.order.shift()]; }
+  return lut;
+}
+function __proCurveLUTBuild(pts){
   var lut=new Uint8ClampedArray(256);
   var P=pts.map(function(p){ return [p[0],p[1]]; }).sort(function(a,b){ return a[0]-b[0]; });
   var clean=[];
@@ -5439,18 +6857,141 @@ function proCombineLUT(base, ch){ var out=new Uint8ClampedArray(256); for(var i=
 function proCurveIsIdentity(pts){ return pts.length===2 && pts[0][0]===0 && pts[0][1]===0 && pts[1][0]===255 && pts[1][1]===255; }
 function proHexRGB(hex){ var n=parseInt(String(hex).slice(1),16); return [ (n>>16)&255, (n>>8)&255, n&255 ]; }
 
+/* ----- DES-01 (web v78): LUTs da Cor Pro -----
+   O loop por pixel era o gargalo (~170-230 ns/px medidos): 2× Math.pow
+   por pixel no split + o laço de bandas + as conversões RGB↔HSL por
+   pixel. As LUTs abaixo são funções puras de state.pro — nenhum estado
+   novo que afete os pixels — então as chaves de cache da v77
+   (__offFxKeyTail, com o Pro inteiro via JSON.stringify) continuam
+   válidas e o undo/redo não muda. A ordem do pipeline (curvas →
+   dessaturação → HSL → split) é exatamente a mesma.
+   Fidelidade: o split vira uma transformação afim por luminância
+   (tabela de 8192 entradas, passo ~1/32 de nível; os dois Math.pow, o
+   cálculo das tintas e a composição sombra+realce são pré-computados) e
+   os pesos das bandas HSL viram uma tabela por matiz (14400 entradas,
+   passo 0,025°). O erro medido vs. o cálculo exato é de no máximo ±1
+   nível por canal, só por arredondamento de LUT. */
+var __PRO_SPLIT_LUT_N=8192;  /* passo de luminância ~1/32 de nível */
+var __PRO_HUE_LUT_N=14400;   /* passo de matiz 0,025° */
+var __proSplitLUTCache={ key:null, lut:null };
+var __proHueLUTCache={ key:null, lut:null };
+function __proHslBands(pr){
+  var a=[];
+  PRO_HSL_BANDS.forEach(function(b){ var v=pr.hsl[b.id]; if(v && (v.h||v.s||v.l)) a.push({ hue:b.hue, hs:v.h*0.45, sm:v.s*0.01, la:v.l*0.0035 }); });
+  return a;
+}
+function __proCurvesOn(pr){
+  return !(proCurveIsIdentity(pr.curves.rgb)&&proCurveIsIdentity(pr.curves.r)&&proCurveIsIdentity(pr.curves.g)&&proCurveIsIdentity(pr.curves.b));
+}
+/* Cor Pro ativa? Mesma condição do early return de __applyProColor.
+   Usada pelo piso adaptativo da prévia (ver __peRenderNow). */
+function __proIsActive(){
+  var pr=state.pro; if(!pr) return false;
+  if((pr.desat||0)>0) return true;
+  if((pr.split.intensity||0)>0) return true;
+  if(__proCurvesOn(pr)) return true;
+  for(var i=0;i<PRO_HSL_BANDS.length;i++){ var v=pr.hsl[PRO_HSL_BANDS[i].id]; if(v && (v.h||v.s||v.l)) return true; }
+  return false;
+}
+/* LUT afim do split toning, indexada pela luminância (0-255).
+   Por entrada: A, BR, BG, BB, tal que a saída é r'=r*A+BR (idem G/B).
+   É a composição exata dos dois ramos originais (sombra e realce usam
+   a mesma luminância pré-ramo): r1=r+(Ts-r)*wS; r2=r1+(Th-r1)*wH, com
+   A=(1-wS)*(1-wH) e B=Ts*wS*(1-wH)+Th*wH. O corte sw/hw>0,003 e o
+   teto min(255, …) das tintas já estão embutidos na tabela.
+   MOT-04 (C, web v82): zona morta nos pesos — a sombra some de ln 0,35
+   a 0,5 e o realce só entra de ln 0,5 a 0,65 (smoothstep); fora dessa
+   faixa os pesos são os de antes. E o fator de escala da tinta é
+   limitado a 255/maior canal, então o matiz não desvia por clipping. */
+function __proSplitLUT(sp){
+  var key=sp.shadow+'|'+sp.high+'|'+sp.intensity+'|'+sp.balance;
+  if(__proSplitLUTCache.key===key && __proSplitLUTCache.lut) return __proSplitLUTCache.lut;
+  var shC=proHexRGB(sp.shadow), hiC=proHexRGB(sp.high);
+  var shLum=0.2126*shC[0]+0.7152*shC[1]+0.0722*shC[2];
+  var hiLum=0.2126*hiC[0]+0.7152*hiC[1]+0.0722*hiC[2];
+  var inten=sp.intensity/100, bal=sp.balance/100;
+  var shMul=1-bal*0.55, hiMul=1+bal*0.55;
+  var N=__PRO_SPLIT_LUT_N, lut=new Float32Array(N*4), step=255/(N-1);
+  for(var k=0;k<N;k++){
+    var lum=k*step, ln=lum/255;
+    var tS=(ln-0.35)/0.15; if(tS<0)tS=0; if(tS>1)tS=1; tS=tS*tS*(3-2*tS);
+    var tH=(ln-0.5)/0.15; if(tH<0)tH=0; if(tH>1)tH=1; tH=tH*tH*(3-2*tH);
+    var sw=Math.pow(1-ln,1.6)*(1-tS)*shMul; if(sw<0)sw=0; if(sw>1)sw=1;
+    var hw=Math.pow(ln,1.6)*tH*hiMul; if(hw<0)hw=0; if(hw>1)hw=1;
+    var wS=sw>0.003?sw*inten*0.85:0;
+    var wH=hw>0.003?hw*inten*0.85:0;
+    var fs=Math.min(lum/Math.max(1,shLum),255/Math.max(shC[0],shC[1],shC[2],1));
+    var fh=Math.min(lum/Math.max(1,hiLum),255/Math.max(hiC[0],hiC[1],hiC[2],1));
+    var aS=1-wS, aH=1-wH;
+    lut[k*4]=aS*aH;
+    lut[k*4+1]=Math.min(255,shC[0]*fs)*wS*aH+Math.min(255,hiC[0]*fh)*wH;
+    lut[k*4+2]=Math.min(255,shC[1]*fs)*wS*aH+Math.min(255,hiC[1]*fh)*wH;
+    lut[k*4+3]=Math.min(255,shC[2]*fs)*wS*aH+Math.min(255,hiC[2]*fh)*wH;
+  }
+  __proSplitLUTCache={ key:key, lut:lut };
+  return lut;
+}
+/* LUT dos pesos HSL por matiz: por entrada, hShift/sMul/lAdd acumulados
+   de todas as bandas ativas (mesmas fórmulas do laço original, com
+   smoothstep sobre a distância à matiz da banda). */
+function __proHueLUT(bands){
+  var key=JSON.stringify(bands);
+  if(__proHueLUTCache.key===key && __proHueLUTCache.lut) return __proHueLUTCache.lut;
+  var N=__PRO_HUE_LUT_N, lut=new Float32Array(N*3);
+  for(var k=0;k<N;k++){
+    var hu=(k+0.5)*(360/N);
+    var hShift=0, sMul=1, lAdd=0;
+    for(var bi=0;bi<bands.length;bi++){
+      var band=bands[bi];
+      var dist=Math.abs(hu-band.hue); if(dist>180) dist=360-dist;
+      var w=1-dist/55; if(w<=0) continue; if(w>1) w=1;
+      w=w*w*(3-2*w);
+      hShift+=band.hs*w; sMul*=(1+band.sm*w); lAdd+=band.la*w;
+    }
+    lut[k*3]=hShift; lut[k*3+1]=sMul; lut[k*3+2]=lAdd;
+  }
+  __proHueLUTCache={ key:key, lut:lut };
+  return lut;
+}
+
 /* ----- Motor por pixel: curvas → dessaturação → HSL → split ----- */
-function __applyProColor(target, dw, dh){
+/* DES-07 (v81): ImageData de trabalho reutilizado por resolução. O Canvas2D
+   não lê pixels p/ um buffer existente (getImageData sempre aloca), então
+   a leitura reutilizável vem do snapshot dos pixels-base (__peBase.px,
+   capturado 1× por rebuild da base e passado como 4º argumento): cada
+   passada copia o snapshot p/ este buffer (.set, sem alocar), processa e
+   faz putImageData. Sem snapshot (principal/exportação/thumbs) o caminho
+   continua o de antes (getImageData por passada — 1× por rebuild do `off`,
+   não por quadro). O buffer de trabalho é separado do snapshot e do `off`
+   cacheado: nunca se escreve no snapshot nem se lê do `off` por aqui. */
+var __proWorkBuf={ w:0, h:0, id:null };
+var __proWorkScratch=null;
+function __proWorkIdata(dw, dh){
+  if(__proWorkBuf.id && __proWorkBuf.w===dw && __proWorkBuf.h===dh) return __proWorkBuf.id;
+  try{
+    if(!__proWorkScratch) __proWorkScratch=document.createElement('canvas');
+    var sc=__proWorkScratch.getContext('2d'); if(!sc) return null;
+    var id=sc.createImageData(dw,dh);
+    __proWorkBuf={ w:dw, h:dh, id:id };
+    return id;
+  }catch(e){ return null; }
+}
+function __applyProColor(target, dw, dh, srcPx){
   var pr=state.pro; if(!pr) return;
-  var hslActive=[];
-  PRO_HSL_BANDS.forEach(function(b){ var v=pr.hsl[b.id]; if(v && (v.h||v.s||v.l)) hslActive.push({ hue:b.hue, hs:v.h*0.45, sm:v.s*0.01, la:v.l*0.0035 }); });
-  var curvesOn=!(proCurveIsIdentity(pr.curves.rgb)&&proCurveIsIdentity(pr.curves.r)&&proCurveIsIdentity(pr.curves.g)&&proCurveIsIdentity(pr.curves.b));
+  var hslActive=__proHslBands(pr);
+  var curvesOn=__proCurvesOn(pr);
   var splitOn=(pr.split.intensity||0)>0;
   if(!curvesOn && !hslActive.length && !splitOn && !(pr.desat>0)) return;
   var c=target.getContext('2d'); if(!c) return;
   var idata=null;
-  try{ idata=c.getImageData(0,0,dw,dh); }catch(e){ return; }
-  if(!idata) return;
+  if(srcPx && srcPx.length===(dw*dh*4)){
+    idata=__proWorkIdata(dw,dh);
+    if(idata){ try{ idata.data.set(srcPx); }catch(e){ idata=null; } }
+  }
+  if(!idata){
+    try{ idata=c.getImageData(0,0,dw,dh); }catch(e){ return; }
+    if(!idata) return;
+  }
   var d=idata.data;
   var lutR=null, lutG=null, lutB=null;
   if(curvesOn){
@@ -5460,12 +7001,12 @@ function __applyProColor(target, dw, dh){
     lutB=proCombineLUT(lutRGB, proCurveLUT(pr.curves.b));
   }
   var desat=pr.desat||0;
-  var shC=splitOn?proHexRGB(pr.split.shadow):null, hiC=splitOn?proHexRGB(pr.split.high):null;
-  var shLum=shC?(0.2126*shC[0]+0.7152*shC[1]+0.0722*shC[2]):0;
-  var hiLum=hiC?(0.2126*hiC[0]+0.7152*hiC[1]+0.0722*hiC[2]):0;
-  var inten=splitOn?(pr.split.intensity/100):0;
-  var bal=splitOn?(pr.split.balance/100):0;
-  var shMul=1-bal*0.55, hiMul=1+bal*0.55;
+  /* DES-01: HSL via LUT de matiz + conversões em espaço 0-255 (mesma
+     matemática do original — razões idênticas, sem os /255 e sem o %
+     de ponto flutuante; setor+frac substituem (hu/60)%2). Split via LUT
+     afim por luminância (sem Math.pow por pixel). */
+  var hueLUT=hslActive.length?__proHueLUT(hslActive):null;
+  var splitLUT=splitOn?__proSplitLUT(pr.split):null;
   for(var i=0;i<d.length;i+=4){
     var r=d[i], g=d[i+1], b=d[i+2];
     if(curvesOn){ r=lutR[r]; g=lutG[g]; b=lutB[b]; }
@@ -5473,50 +7014,37 @@ function __applyProColor(target, dw, dh){
       var lum0=0.2126*r+0.7152*g+0.0722*b;
       r+=(lum0-r)*desat; g+=(lum0-g)*desat; b+=(lum0-b)*desat;
     }
-    if(hslActive.length){
-      var rf=r/255, gf=g/255, bf=b/255;
-      var mx=Math.max(rf,gf,bf), mn=Math.min(rf,gf,bf), dd=mx-mn;
-      var li=(mx+mn)/2;
-      var sa= dd===0?0:( li>0.5 ? dd/(2-mx-mn) : dd/(mx+mn) );
+    if(hueLUT){
+      var mx=r>g?(r>b?r:b):(g>b?g:b), mn=r<g?(r<b?r:b):(g<b?g:b), dd=mx-mn;
+      var li=(mx+mn)*0.5;
+      var sa= dd===0?0:( li>127.5 ? dd/(510-mx-mn) : dd/(mx+mn) );
       var hu=0;
       if(dd!==0){
-        if(mx===rf) hu=((gf-bf)/dd)%6; else if(mx===gf) hu=(bf-rf)/dd+2; else hu=(rf-gf)/dd+4;
+        if(mx===r) hu=((g-b)/dd)%6; else if(mx===g) hu=(b-r)/dd+2; else hu=(r-g)/dd+4;
         hu*=60; if(hu<0) hu+=360;
       }
-      var hShift=0, sMul=1, lAdd=0;
-      for(var bi=0;bi<hslActive.length;bi++){
-        var band=hslActive[bi];
-        var dist=Math.abs(hu-band.hue); if(dist>180) dist=360-dist;
-        var w=1-dist/55; if(w<=0) continue; if(w>1) w=1;
-        w=w*w*(3-2*w);
-        hShift+=band.hs*w; sMul*=(1+band.sm*w); lAdd+=band.la*w;
-      }
+      var hk=Math.min(__PRO_HUE_LUT_N-1,(hu*40)|0)*3;
+      var hShift=hueLUT[hk], sMul=hueLUT[hk+1], lAdd=hueLUT[hk+2];
       if(hShift||sMul!==1||lAdd){
-        hu=(hu+hShift)%360; if(hu<0) hu+=360;
+        var saPx=sa; /* MOT-03 (C, web v80): Matiz e Luminosidade ponderados pela saturação do pixel; Saturação não é ponderada. */
+        hu=(hu+hShift*saPx)%360; if(hu<0) hu+=360;
         sa*=sMul; if(sa<0)sa=0; if(sa>1)sa=1;
-        li+=lAdd; if(li<0)li=0; if(li>1)li=1;
-        var ch=(1-Math.abs(2*li-1))*sa;
-        var xx=ch*(1-Math.abs(((hu/60)%2)-1));
-        var mm=li-ch/2, rr=0, gg=0, bb=0;
-        if(hu<60){ rr=ch; gg=xx; } else if(hu<120){ rr=xx; gg=ch; }
-        else if(hu<180){ gg=ch; bb=xx; } else if(hu<240){ gg=xx; bb=ch; }
-        else if(hu<300){ rr=xx; bb=ch; } else { rr=ch; bb=xx; }
-        r=(rr+mm)*255; g=(gg+mm)*255; b=(bb+mm)*255;
+        li+=lAdd*255*saPx; if(li<0)li=0; if(li>255)li=255;
+        var ch=(255-Math.abs(2*li-255))*sa;
+        var s60=hu*0.016666666666666666, sec=s60|0, fr=s60-sec;
+        var xx=(sec&1)?ch*(1-fr):ch*fr;
+        var mm=li-ch*0.5, rr=0, gg=0, bb=0;
+        if(sec===0){ rr=ch; gg=xx; } else if(sec===1){ rr=xx; gg=ch; }
+        else if(sec===2){ gg=ch; bb=xx; } else if(sec===3){ gg=xx; bb=ch; }
+        else if(sec===4){ rr=xx; bb=ch; } else { rr=ch; bb=xx; }
+        r=rr+mm; g=gg+mm; b=bb+mm;
       }
     }
-    if(splitOn){
+    if(splitLUT){
       var lum=0.2126*r+0.7152*g+0.0722*b;
-      var ln=lum/255;
-      var sw=Math.pow(1-ln,1.6)*shMul; if(sw<0)sw=0; if(sw>1)sw=1;
-      var hw=Math.pow(ln,1.6)*hiMul; if(hw<0)hw=0; if(hw>1)hw=1;
-      if(sw>0.003){
-        var fs=lum/Math.max(1,shLum), wgt=sw*inten*0.85;
-        r+=(Math.min(255,shC[0]*fs)-r)*wgt; g+=(Math.min(255,shC[1]*fs)-g)*wgt; b+=(Math.min(255,shC[2]*fs)-b)*wgt;
-      }
-      if(hw>0.003){
-        var fh=lum/Math.max(1,hiLum), wgth=hw*inten*0.85;
-        r+=(Math.min(255,hiC[0]*fh)-r)*wgth; g+=(Math.min(255,hiC[1]*fh)-g)*wgth; b+=(Math.min(255,hiC[2]*fh)-b)*wgth;
-      }
+      var sk=Math.min(__PRO_SPLIT_LUT_N-1,(lum*32.12156862745098+0.5)|0)*4;
+      var A=splitLUT[sk];
+      r=r*A+splitLUT[sk+1]; g=g*A+splitLUT[sk+2]; b=b*A+splitLUT[sk+3];
     }
     d[i]=r; d[i+1]=g; d[i+2]=b;
   }
@@ -5526,8 +7054,8 @@ function __applyProColor(target, dw, dh){
    ANTES do gradiente/desfoque/granulado, na prévia e na exportação. */
 if(typeof __applyPhotoFx==='function'){
   var __proOrigFx=__applyPhotoFx;
-  __applyPhotoFx=function(target, dw, dh){
-    try{ __applyProColor(target, dw, dh); }catch(e){}
+  __applyPhotoFx=function(target, dw, dh, srcPx){
+    try{ __applyProColor(target, dw, dh, srcPx); }catch(e){}
     __proOrigFx(target, dw, dh);
   };
 }
@@ -5596,44 +7124,83 @@ function proBuildPresets(){
   proPaintPresetThumbs();
   proSyncPresetUI();
 }
+/* MOT-08 (web v83) + DES-09: miniaturas dos presets com o filtro e os
+   ajustes base aplicados. Antes a miniatura desenhava a foto crua
+   (filter='none') e só aplicava a Cor Pro do preset — com um filtro
+   ativo ela não representava o resultado. O filtro usado é o
+   getFilterString(184): mesma fonte única do pipeline final (ajustes
+   base + filtro atual + Tom/Cor; o blur já vem escalado pra 184 px,
+   como no MOT-05). As 5 miniaturas são cacheadas em canvases
+   offscreen com chave (__imgToken + filtro/ajustes): com a chave
+   igual, só copia do cache; o repintar só acontece quando a foto, o
+   filtro ou os ajustes mudam. O grão da miniatura passou a ser
+   determinístico (seed por foto+preset), em vez de Math.random(). */
+var __proThumbCache={ key:null, byId:{} };
 function proPaintPresetThumbs(){
   var wrap=$('proPresets'); if(!wrap) return;
+  if(!state.img){
+    Array.prototype.forEach.call(wrap.children, function(btn){
+      var cv=btn.querySelector('canvas'); if(!cv) return;
+      var x=cv.getContext('2d'); if(!x) return;
+      var g=x.createLinearGradient(0,0,0,144);
+      g.addColorStop(0,'#3a3f4a'); g.addColorStop(1,'#191c22');
+      x.fillStyle=g; x.fillRect(0,0,184,144);
+    });
+    return;
+  }
+  var thumbKey=__imgToken+'|'+getFilterString(184);
+  if(__proThumbCache.key===thumbKey){
+    Array.prototype.forEach.call(wrap.children, function(btn){
+      var cached=__proThumbCache.byId[btn.dataset.preset]; if(!cached) return;
+      var cv=btn.querySelector('canvas'); if(!cv) return;
+      var x=cv.getContext('2d'); if(!x) return;
+      x.clearRect(0,0,184,144);
+      x.drawImage(cached,0,0);
+    });
+    return;
+  }
   var saved=state.pro;
+  var fresh={};
   Array.prototype.forEach.call(wrap.children, function(btn){
     var def=proPresetById(btn.dataset.preset); if(!def) return;
     var cv=btn.querySelector('canvas'); if(!cv) return;
     var x=cv.getContext('2d'); if(!x) return;
-    if(state.img){
-      try{
-        var img=state.img, iw=img.naturalWidth, ih=img.naturalHeight;
-        var target=184/144, cur=iw/ih, sx=0, sy=0, sw=iw, sh=ih;
-        if(cur>target){ sw=ih*target; sx=(iw-sw)/2; } else if(cur<target){ sh=iw/target; sy=(ih-sh)/2; }
-        x.save(); try{ x.filter='none'; }catch(e){}
-        x.drawImage(img, sx, sy, sw, sh, 0, 0, 184, 144);
-        x.restore();
-        var tmp=proDefault(); tmp.preset=def.id; tmp.desat=def.desat||0;
-        if(def.curves) Object.keys(def.curves).forEach(function(k){ tmp.curves[k]=def.curves[k].map(function(p){ return p.slice(); }); });
-        if(def.hsl) Object.keys(def.hsl).forEach(function(k){ if(tmp.hsl[k]){ var v=def.hsl[k]; tmp.hsl[k]={h:v.h||0,s:v.s||0,l:v.l||0}; } });
-        if(def.split) tmp.split={ shadow:def.split.shadow, high:def.split.high, intensity:def.split.intensity||0, balance:def.split.balance||0 };
-        state.pro=tmp;
-        try{ __applyProColor(cv, 184, 144); }catch(e){}
-        /* Grão do preset na miniatura: mesmo ruído do pipeline real. */
-        if(def.grain>0){
-          x.save(); x.globalAlpha=Math.min(0.55,(def.grain/100)*0.7); x.globalCompositeOperation='overlay';
-          var nc=document.createElement('canvas'); nc.width=92; nc.height=72;
-          var nx=nc.getContext('2d'); var nid=nx.createImageData(92,72); var nd=nid.data;
-          for(var i=0;i<nd.length;i+=4){ var v2=128+Math.round((Math.random()*2-1)*44); nd[i]=v2; nd[i+1]=v2; nd[i+2]=v2; nd[i+3]=255; }
-          nx.putImageData(nid,0,0);
-          x.drawImage(nc,0,0,184,144); x.restore();
-        }
-      }catch(e){}
-    } else {
-      var g=x.createLinearGradient(0,0,0,144);
-      g.addColorStop(0,'#3a3f4a'); g.addColorStop(1,'#191c22');
-      x.fillStyle=g; x.fillRect(0,0,184,144);
-    }
+    try{
+      var cc=__proThumbCache.byId[def.id];
+      if(!cc){ cc=document.createElement('canvas'); cc.width=184; cc.height=144; }
+      var cx=cc.getContext('2d'); if(!cx) return;
+      cx.clearRect(0,0,184,144);
+      var img=state.img, iw=__imgW(img), ih=__imgH(img);
+      var target=184/144, cur=iw/ih, sx=0, sy=0, sw=iw, sh=ih;
+      if(cur>target){ sw=ih*target; sx=(iw-sw)/2; } else if(cur<target){ sh=iw/target; sy=(ih-sh)/2; }
+      cx.save();
+      if(__filterSupported){ try{ cx.filter=getFilterString(184); }catch(e){} }
+      cx.drawImage(img, sx, sy, sw, sh, 0, 0, 184, 144);
+      cx.restore();
+      var tmp=proDefault(); tmp.preset=def.id; tmp.desat=def.desat||0;
+      if(def.curves) Object.keys(def.curves).forEach(function(k){ tmp.curves[k]=def.curves[k].map(function(p){ return p.slice(); }); });
+      if(def.hsl) Object.keys(def.hsl).forEach(function(k){ if(tmp.hsl[k]){ var v=def.hsl[k]; tmp.hsl[k]={h:v.h||0,s:v.s||0,l:v.l||0}; } });
+      if(def.split) tmp.split={ shadow:def.split.shadow, high:def.split.high, intensity:def.split.intensity||0, balance:def.split.balance||0 };
+      state.pro=tmp;
+      try{ __applyProColor(cc, 184, 144); }catch(e){}
+      /* Grão do preset na miniatura: determinístico (seed por
+         foto+preset), mesmo ruído do pipeline real sem o sorteio. */
+      if(def.grain>0){
+        cx.save(); cx.globalAlpha=Math.min(0.55,(def.grain/100)*0.7); cx.globalCompositeOperation='overlay';
+        var nc=document.createElement('canvas'); nc.width=92; nc.height=72;
+        var nx=nc.getContext('2d'); var nid=nx.createImageData(92,72); var nd=nid.data;
+        var grng=__grainRand(__grainHash(__imgToken+'|prothumb|'+def.id+'|'+def.grain));
+        for(var i=0;i<nd.length;i+=4){ var v2=128+Math.round((grng()*2-1)*44); nd[i]=v2; nd[i+1]=v2; nd[i+2]=v2; nd[i+3]=255; }
+        nx.putImageData(nid,0,0);
+        cx.drawImage(nc,0,0,184,144); cx.restore();
+      }
+      fresh[def.id]=cc;
+      x.clearRect(0,0,184,144);
+      x.drawImage(cc,0,0);
+    }catch(e){}
   });
   state.pro=saved;
+  __proThumbCache={ key:thumbKey, byId:fresh };
 }
 function proSyncPresetUI(){
   document.querySelectorAll('#proPresets .pro-preset').forEach(function(b){ b.classList.toggle('active', !!state.pro && b.dataset.preset===state.pro.preset); });
@@ -5660,6 +7227,27 @@ function proApplyPreset(id){
 }
 
 /* ----- Curvas: gráfico com grade e pontos arrastáveis ----- */
+/* MOT-07 (web v83): aviso visual quando a curva inverte. A LUT usa
+   Hermite cúbica monotônica (Fritsch–Carlson), correta entre pontos
+   monotônicos — mas a UI deixa y livre, então pontos não-monotônicos
+   (ex.: [[0,0],[128,220],[255,100]]) fazem a curva descer no meio e
+   a foto solarizar sem nenhum aviso. A liberdade é mantida de
+   propósito (a solarização pode ser intencional); só aparece o aviso,
+   sem restringir y e sem tocar na LUT. */
+function proCurveInverted(pts){
+  if(!pts) return false;
+  for(var i=1;i<pts.length;i++) if(pts[i][1]<pts[i-1][1]) return true;
+  return false;
+}
+function proSyncCurveWarn(){
+  var el=$('proCurveWarn'); if(!el) return;
+  var bad=[];
+  var names={rgb:'RGB', r:'R', g:'G', b:'B'};
+  ['rgb','r','g','b'].forEach(function(k){ if(state.pro && state.pro.curves && proCurveInverted(state.pro.curves[k])) bad.push(names[k]); });
+  if(!bad.length){ el.hidden=true; return; }
+  el.hidden=false;
+  el.textContent='⚠ Curva invertida ('+bad.join(', ')+') — os meios-tons solarizam. Arraste os pontos pra voltar a subir, ou mantenha assim de propósito.';
+}
 var proCh='rgb';
 var PRO_CH_COLORS={ rgb:'#e8e8e8', r:'#ff5a4d', g:'#57d977', b:'#4d8dff' };
 function proDrawCurve(){
@@ -5691,6 +7279,7 @@ function proDrawCurve(){
     x.fillStyle='#141414'; x.fill();
     x.strokeStyle=PRO_CH_COLORS[proCh]; x.lineWidth=3; x.stroke();
   }
+  proSyncCurveWarn();
 }
 var proDragIdx=-1;
 (function(){
@@ -5710,7 +7299,7 @@ var proDragIdx=-1;
     var hit=-1, best=1e9;
     for(var i=0;i<pts.length;i++){ var pp=ptPx(pts[i]); var dd=Math.hypot(pp.x-v.px, pp.y-v.py); if(dd<26 && dd<best){ best=dd; hit=i; } }
     if(!armed){ armed=true; pePushHistory(); }
-    __beginInteraction(); /* V77: arraste na curva -> prévia reduzida */
+    __beginInteraction('proCurve'); /* V77: arraste na curva -> prévia reduzida */
     if(hit<0){
       if(pts.length>=12){ showToast('Muitos pontos nesta curva'); return; }
       var nx=Math.max(2,Math.min(253,v.vx));
@@ -5732,7 +7321,7 @@ var proDragIdx=-1;
     p[1]=v.vy;
     proDrawCurve(); proChanged();
   });
-  function endDrag(){ if(proDragIdx<0 && !armed) return; proDragIdx=-1; if(armed){ armed=false; peCommit(); } __endInteraction(); /* V77: soltar -> prévia cheia + principal */ proDrawCurve(); try{ scheduleSavePrefs(); }catch(e){} }
+  function endDrag(){ if(proDragIdx<0 && !armed) return; proDragIdx=-1; if(armed){ armed=false; peCommit(); } __endInteraction('proCurve'); /* V77: soltar -> prévia cheia + principal */ proDrawCurve(); try{ scheduleSavePrefs(); }catch(e){} }
   cv.addEventListener('pointerup', endDrag);
   cv.addEventListener('pointercancel', endDrag);
   cv.addEventListener('dblclick', function(e){
@@ -5783,12 +7372,12 @@ function proSyncHslUI(){
     el.addEventListener('focus', function(){ if(!armed){ armed=true; pePushHistory(); } });
     el.addEventListener('input', function(){
       if(!armed){ armed=true; pePushHistory(); }
-      __beginInteraction(); /* V77 */
+      __beginInteraction('pro:'+pair[0]); /* V77 */
       state.pro.hsl[proBand][pair[1]]=parseInt(el.value)||0;
       proSyncHslUI(); proChanged();
     });
-    el.addEventListener('change', function(){ armed=false; peCommit(); __endInteraction(); try{ scheduleSavePrefs(); }catch(e){} });
-    el.addEventListener('blur', function(){ try{ __endInteraction(); }catch(e){} });
+    el.addEventListener('change', function(){ armed=false; peCommit(); __endInteraction('pro:'+pair[0]); try{ scheduleSavePrefs(); }catch(e){} });
+    el.addEventListener('blur', function(){ try{ __endInteraction('pro:'+pair[0]); }catch(e){} });
   });
 })();
 
@@ -5832,12 +7421,12 @@ function proSyncSplitUI(){
     el.addEventListener('pointerdown', function(){ if(!armed){ armed=true; pePushHistory(); } });
     el.addEventListener('input', function(){
       if(!armed){ armed=true; pePushHistory(); }
-      __beginInteraction(); /* V77 */
+      __beginInteraction('pro:'+pair[0]); /* V77 */
       state.pro.split[pair[1]]=el.value;
       proSyncSplitUI(); proChanged();
     });
-    el.addEventListener('change', function(){ armed=false; peCommit(); __endInteraction(); try{ scheduleSavePrefs(); }catch(e){} });
-    el.addEventListener('blur', function(){ try{ __endInteraction(); }catch(e){} });
+    el.addEventListener('change', function(){ armed=false; peCommit(); __endInteraction('pro:'+pair[0]); try{ scheduleSavePrefs(); }catch(e){} });
+    el.addEventListener('blur', function(){ try{ __endInteraction('pro:'+pair[0]); }catch(e){} });
   });
   [['inProSplitInt','intensity'],['inProSplitBal','balance']].forEach(function(pair){
     var el=$(pair[0]); if(!el) return;
@@ -5846,12 +7435,12 @@ function proSyncSplitUI(){
     el.addEventListener('focus', function(){ if(!armed){ armed=true; pePushHistory(); } });
     el.addEventListener('input', function(){
       if(!armed){ armed=true; pePushHistory(); }
-      __beginInteraction(); /* V77 */
+      __beginInteraction('pro:'+pair[0]); /* V77 */
       state.pro.split[pair[1]]=parseInt(el.value)||0;
       proSyncSplitUI(); proChanged();
     });
-    el.addEventListener('change', function(){ armed=false; peCommit(); __endInteraction(); try{ scheduleSavePrefs(); }catch(e){} });
-    el.addEventListener('blur', function(){ try{ __endInteraction(); }catch(e){} });
+    el.addEventListener('change', function(){ armed=false; peCommit(); __endInteraction('pro:'+pair[0]); try{ scheduleSavePrefs(); }catch(e){} });
+    el.addEventListener('blur', function(){ try{ __endInteraction('pro:'+pair[0]); }catch(e){} });
   });
   var rb=$('proResetBtn');
   if(rb) rb.addEventListener('click', function(){
@@ -5956,8 +7545,12 @@ peShowSection=function(name){
   function bindField(el, apply){
     if(!el) return;
     el.addEventListener('focus', function(){ try{ pePushHistory(); }catch(e){} });
-    el.addEventListener('input', function(){ apply(el.value); try{ scheduleRender(); }catch(e){} try{ scheduleSavePrefs(); }catch(e){} });
-    el.addEventListener('change', function(){ try{ peCommit(); }catch(e){} });
+    /* DES-03 (v79): digitação no Texto da Cover abre a interação (principal
+       adiado + prévia reduzida) e a confirmação/saída do campo fecha com o
+       principal cheio — sem mudar o histórico (focus empilha, change confirma). */
+    el.addEventListener('input', function(){ try{ __beginInteraction('cover'); }catch(e){} apply(el.value); try{ scheduleRender(); }catch(e){} try{ scheduleSavePrefs(); }catch(e){} });
+    el.addEventListener('change', function(){ try{ peCommit(); }catch(e){} try{ __endInteraction('cover'); }catch(e){} });
+    el.addEventListener('blur', function(){ try{ __endInteraction('cover'); }catch(e){} });
   }
   bindField(ti, function(v){ if(COVER_FRAMES[state.frame]){ state.coverText[state.frame].t=v; } });
   bindField(qi, function(v){ if(COVER_FRAMES[state.frame]){ state.coverText[state.frame].q=v; } });

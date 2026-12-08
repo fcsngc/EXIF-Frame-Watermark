@@ -170,7 +170,7 @@ public final class ExifBridge {
                         intent.setType(mime);
                         intent.putExtra(Intent.EXTRA_STREAM, uri);
                         intent.putExtra(Intent.EXTRA_TEXT,
-                                "Foto com moldura EXIF — @flavio_photosx");
+                                "Foto com moldura EXIF — LenzFrame");
                         intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
                         activity.startActivity(Intent.createChooser(intent, "Compartilhar foto"));
                     } catch (Exception e) {
