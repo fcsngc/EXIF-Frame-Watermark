@@ -488,6 +488,7 @@ body{background:#000!important;padding-bottom:20px}
 .pf-group{background:#101010;border:1px solid #232323;border-radius:18px;margin-top:12px;overflow:hidden}
 .pf-row{width:100%;display:flex;align-items:center;gap:10px;background:none;border:0;color:#fff;text-align:left;padding:16px;font-size:15px;font-weight:700;cursor:pointer;font-family:inherit;min-height:56px}
 .pf-row .pf-arrow{margin-left:auto;color:#8a8a8a;font-size:22px;font-weight:400;transition:transform .2s;flex-shrink:0}
+.pf-vip{background:#e8b34b;color:#0a0a0a;font-size:10px;font-weight:800;letter-spacing:.18em;padding:4px 7px 3px;border-radius:3px;flex-shrink:0}
 .pf-row.open .pf-arrow{transform:rotate(90deg)}
 .pf-row small{display:block;color:#8f8f8f;font-size:12px;font-weight:600;margin-top:2px}
 .pf-body{display:none;padding:2px 16px 16px;border-top:1px solid #1e1e1e}
@@ -498,6 +499,9 @@ body{background:#000!important;padding-bottom:20px}
 .pf-body .field span{color:#eee}
 .pf-body input[type=text]{background:#1a1a1a;border-color:#2e2e2e}
 .pf-body .switchrow{border-bottom-color:#222}
+.lang-row{display:flex;gap:8px;margin-top:12px}
+.lang-opt{flex:1;background:rgba(255,255,255,.06);border:2px solid rgba(255,255,255,.18);color:#fff;border-radius:12px;padding:10px 6px;font-size:14px;font-weight:700;cursor:pointer;min-height:48px;font-family:inherit}
+.lang-opt.active{border-color:#FF7A00;background:rgba(255,122,0,.13);color:#fff}
 .pf-ig{display:inline-flex;align-items:center;gap:8px;margin-top:12px;background:#1a1a1a;border:1px solid #2e2e2e;color:#fff;text-decoration:none;border-radius:999px;padding:10px 16px;font-weight:700;font-size:14px;min-height:46px}
 .pf-version{text-align:center;color:#3d3d3d;font-size:12.5px;font-family:"IBM Plex Mono",monospace;margin:26px 0 10px;letter-spacing:.04em}
 /* ===== V21 PERFIL: cartão sem corte + recorte da foto de perfil ===== */
@@ -1051,6 +1055,9 @@ input[type=text]::placeholder,textarea::placeholder{color:#6e6e73}
     <button class="fav-add-btn" id="favAddBtn" type="button" onclick="filterHome('classico')">＋ Adicionar molduras</button>
     <div class="tpl-grid" id="homeGrid">
       <button class="tpl-card active" data-frame="white" data-cat="favoritos classico"><span class="tpl-prev" style="display:block"><canvas class="tpl-sample" width="720" height="524" data-sample="white"></canvas></span><b>Branco Minimal</b></button>
+      <button class="tpl-card" data-frame="classicparams" data-cat="classico"><span class="tpl-prev" style="display:block"><canvas class="tpl-sample" width="720" height="592" data-sample="classicparams"></canvas></span><b>Parâmetros</b></button>
+      <button class="tpl-card" data-frame="classicsign" data-cat="classico"><span class="tpl-prev" style="display:block"><canvas class="tpl-sample" width="720" height="487" data-sample="classicsign"></canvas></span><b>Assinatura</b></button>
+      <button class="tpl-card" data-frame="classicfull" data-cat="classico"><span class="tpl-prev" style="display:block"><canvas class="tpl-sample" width="720" height="574" data-sample="classicfull"></canvas></span><b>Completa</b></button>
       <button class="tpl-card" data-frame="minwhite" data-cat="minimal favoritos"><span class="tpl-prev" style="display:block"><canvas class="tpl-sample" width="720" height="951" data-sample="minwhite"></canvas></span><b>Minimal Branco</b></button>
       <button class="tpl-card" data-frame="minline" data-cat="minimal"><span class="tpl-prev" style="display:block"><canvas class="tpl-sample" width="720" height="909" data-sample="minline"></canvas></span><b>Minimal Linha</b></button>
       <button class="tpl-card" data-frame="editorial" data-cat="editorial favoritos"><span class="tpl-prev" style="display:block"><canvas class="tpl-sample" width="720" height="552" data-sample="editorial"></canvas></span><b>Editorial Revista</b></button>
@@ -1129,16 +1136,30 @@ input[type=text]::placeholder,textarea::placeholder{color:#6e6e73}
     </div>
 
     <div class="pf-group">
-      <button class="pf-row" type="button" onclick="togglePf(this,'pfFixed')">EXIF fixo padrão<span class="pf-arrow">›</span></button>
+      <button class="pf-row" type="button" onclick="togglePf(this,'pfFixed')">EXIF fixo padrão<span class="pf-vip">VIP</span><span class="pf-arrow">›</span></button>
       <div class="pf-body" id="pfFixed">
         <div class="switchrow"><div><b>Usar EXIF fixo</b><small>Preenche fotos sem EXIF</small></div><label class="toggle"><input type="checkbox" id="fixUse"><i></i></label></div>
+        <p>Só completa o que falta: se a foto tem EXIF de verdade, é ele que vale na moldura.</p>
         <div class="switchrow"><div><b>Priorizar EXIF fixo</b><small>Sobrepõe o EXIF lido da foto</small></div><label class="toggle"><input type="checkbox" id="fixPriority"><i></i></label></div>
+        <p>Com o Priorizar ligado, os valores fixos vencem sempre — mesmo quando a foto tem EXIF de verdade. Ele só funciona junto do “Usar EXIF fixo”.</p>
+        <p>Os campos abaixo são os valores usados quando a foto não tem EXIF — ou em todas as fotos, com o Priorizar ligado:</p>
         <div class="row2" style="margin-top:14px">
           <label class="field"><span>Abertura</span><input type="text" id="fixAperture" placeholder="f/2.8"></label>
           <label class="field"><span>Velocidade</span><input type="text" id="fixShutter" placeholder="1/250"></label>
           <label class="field"><span>ISO</span><input type="text" id="fixIso" placeholder="100"></label>
           <label class="field"><span>Distância focal</span><input type="text" id="fixFocal" placeholder="50mm"></label>
         </div>
+      </div>
+    </div>
+
+    <div class="pf-group">
+      <button class="pf-row" type="button" onclick="togglePf(this,'pfLang')">Idioma<span class="pf-arrow">›</span></button>
+      <div class="pf-body" id="pfLang">
+        <div class="lang-row" role="group" aria-label="Idioma / Language">
+          <button type="button" class="lang-opt" id="langOptPt" onclick="setLang('pt')">Português</button>
+          <button type="button" class="lang-opt" id="langOptEn" onclick="setLang('en')">English</button>
+        </div>
+        <p>Na primeira abertura, o app usa o idioma do seu aparelho. Troque aqui quando quiser — a escolha fica salva neste aparelho.</p>
       </div>
     </div>
 
@@ -1191,7 +1212,7 @@ input[type=text]::placeholder,textarea::placeholder{color:#6e6e73}
       </div>
     </div>
 
-    <div class="pf-version">Versão 1.9.29</div>
+    <div class="pf-version">Versão 1.9.33</div>
   </section>
 </div>
 
@@ -1545,7 +1566,7 @@ var state = {
   origExifSegment: null, origIsJpeg: false, origPreserveSegments: null
 };
 var recentFiles = []; // {file, url, name} — só nesta sessão
-var STYLE_FRAMES={minwhite:1,minline:1,editorial:1,cover:1,letterbox:1,vivopills:1,vivocenter:1,threecols:1};
+var STYLE_FRAMES={minwhite:1,minline:1,editorial:1,cover:1,letterbox:1,vivopills:1,vivocenter:1,threecols:1,classicparams:1,classicsign:1,classicfull:1};
 var COVER_FRAMES={coverpure:1,coverecho:1,coverelysian:1};
 function coverDefaults(){ return {
   coverpure:  { t:'PURE WIND', q:'I do not want to earn my living. I want to live.' },
@@ -3321,8 +3342,8 @@ async function loadFile(file){
     var safeName=String(state.fileName).replace(/[<>&"]/g,'');
     /* V78 (EST-01): se a foto foi reduzida na carga, mostra as
        dimensões originais junto — o usuário vê o que aconteceu. */
-    var _sizeNote=(state.decodedCapped&&state.srcW&&state.srcH)?' • original '+state.srcW+' × '+state.srcH+' reduzida na carga':'';
-    $('fileInfo').innerHTML='<b>'+safeName+'</b><br>'+state.origW+' × '+state.origH+' px • '+fmtSize(state.fileSize)+(found?' • EXIF ✓':' • sem EXIF')+_sizeNote;
+    var _sizeNote=(state.decodedCapped&&state.srcW&&state.srcH)?(window.__lfT?__lfT('sizeNote',state.srcW,state.srcH):' • original '+state.srcW+' × '+state.srcH+' reduzida na carga'):'';
+    $('fileInfo').innerHTML='<b>'+safeName+'</b><br>'+state.origW+' × '+state.origH+' px • '+fmtSize(state.fileSize)+(found?' • EXIF ✓':(window.__lfT?__lfT('noExif'):' • sem EXIF'))+_sizeNote;
     $('workspace').classList.add('on');
     var tdBtn=$('topDlBtn'); if(tdBtn) tdBtn.disabled=false;
     addRecent(decodeFile);
@@ -3331,7 +3352,7 @@ async function loadFile(file){
     (function(){ var h=$('tapHint'); if(h){ h.classList.remove('gone'); setTimeout(function(){ h.classList.add('gone'); },2000); } })();
     /* V78 (EST-01): avisa quando a foto foi reduzida na carga (o toast
        de 'Foto carregada' sozinho esconderia a redução). */
-    var _capNote=(state.decodedCapped&&state.srcW&&state.srcH)?('Foto muito grande ('+state.srcW+' × '+state.srcH+') — carregada em '+state.origW+' × '+state.origH+' pra caber na memória do aparelho. '):'';
+    var _capNote=(state.decodedCapped&&state.srcW&&state.srcH)?(window.__lfT?__lfT('capNote',state.srcW,state.srcH,state.origW,state.origH):'Foto muito grande ('+state.srcW+' × '+state.srcH+') — carregada em '+state.origW+' × '+state.origH+' pra caber na memória do aparelho. '):'';
     showToast(_capNote+(found?'Foto carregada — EXIF lido e preservado na moldura ✓':'Foto carregada — sem EXIF, preencha os dados em Modelo, Parâmetros e Data no Editar'));
     try{$('workspace').scrollIntoView({behavior:'smooth',block:'start'});}catch(e){}
   }catch(e){
@@ -3357,9 +3378,9 @@ function renderExifBox(found){
   // Campos EXIF vêm do arquivo da foto (podem ter sido escritos por terceiros):
   // sempre escapar antes de montar o HTML.
   var focalNote='';
-  if(e.focal35 && e.focalReal && e.focal35!==e.focalReal) focalNote='<br><span>Focal</span> &nbsp;<b>'+escHtml(e.focal35)+' equiv. 35mm</b> <span>(lente: '+escHtml(e.focalReal)+')</span>';
+  if(e.focal35 && e.focalReal && e.focal35!==e.focalReal) focalNote='<br><span>Focal</span> &nbsp;<b>'+escHtml(e.focal35)+' equiv. 35mm</b> <span>'+(window.__lfT?__lfT('lensNote',escHtml(e.focalReal)):'(lente: '+escHtml(e.focalReal)+')')+'</span>';
   else if(e.focal35) focalNote='<br><span>Focal</span> &nbsp;<b>'+escHtml(e.focal35)+' equiv. 35mm</b>';
-  else if(e.focalReal) focalNote='<br><span>Focal</span> &nbsp;<b>'+escHtml(e.focalReal)+' (real da lente)</b>';
+  else if(e.focalReal) focalNote='<br><span>Focal</span> &nbsp;<b>'+escHtml(e.focalReal)+' '+(window.__lfT?__lfT('lensReal'):'(real da lente)')+'</b>';
   $('exifBox').innerHTML =
     '<span>Câmera</span> &nbsp;<b>'+escHtml(e.camera||'—')+'</b><br>'+
     '<span>Config</span> &nbsp;<b>'+escHtml([e.focal,e.aperture,e.shutter, e.iso?('ISO '+e.iso):''].filter(Boolean).join('  •  '))+'</b>'+focalNote+'<br>'+
@@ -3528,6 +3549,32 @@ function renderInner(maxEdge){
   var elyPanelW=0;
   var bg='#ffffff', fg='#1a1714', sub='#8a8178';
   if(frame==='white'){ if(showExif) { barH=Math.round(dh*0.13)+basePad; padB=basePad*0.4; } bg='#ffffff'; fg='#191919'; sub='#8a8178'; }
+  else if(frame==='classicparams'){
+    // Clássicos v92 — "Parâmetros": SEM moldura em volta da foto (a foto
+    // vai de borda a borda); embaixo, só a faixa branca da marca d'água,
+    // fina como no exemplo do usuário (~10% da altura total): modelo
+    // grande em negrito à esquerda, parâmetros embaixo e o selo ZEISS
+    // compacto à direita (desenho em drawStyleBar).
+    padT=0; padS=0; padB=0;
+    barH=showExif ? Math.round(dh*0.114) : 0;
+    bg='#ffffff'; fg='#191919'; sub='#8a8178';
+  }
+  else if(frame==='classicsign'){
+    // Clássicos v92 — "Assinatura": foto de borda a borda e só a faixa
+    // da marca d'água embaixo, de uma linha — modelo + selo ZEISS à
+    // esquerda e a palavra-marca lenzframe à direita.
+    padT=0; padS=0; padB=0;
+    barH=showExif ? Math.round(dh*0.082) : 0;
+    bg='#ffffff'; fg='#191919'; sub='#8a8178';
+  }
+  else if(frame==='classicfull'){
+    // Clássicos v92 — "Completa": foto de borda a borda e só a faixa da
+    // marca d'água embaixo — modelo + selo ZEISS à esquerda; parâmetros
+    // + data/hora à direita.
+    padT=0; padS=0; padB=0;
+    barH=showExif ? Math.round(dh*0.102) : 0;
+    bg='#ffffff'; fg='#191919'; sub='#8a8178';
+  }
   else if(frame==='vivopills'){ padT=Math.round(basePad*0.7); padS=Math.round(basePad*0.9); if(showExif){ barH=Math.round(dh*0.24)+basePad; if(barLogoOn()) barH+=Math.round(Math.max(10,(dw+padS*2)*0.021)*2.2); padB=Math.round(basePad*0.35); } else { barH=Math.round(dh*0.07); padB=Math.round(basePad*0.35); } bg='#ffffff'; fg='#141414'; sub='#8a8178'; }
   else if(frame==='vivocenter'){ padT=Math.round(basePad*1.05); padS=Math.round(basePad*1.7); if(showExif){ barH=Math.round(dh*0.21)+basePad; padB=Math.round(basePad*0.35); } else { barH=Math.round(dh*0.07); padB=Math.round(basePad*0.35); } bg='#ffffff'; fg='#141414'; sub='#8a8178'; }
   else if(frame==='threecols'){ padT=Math.round(basePad*0.7); padS=Math.round(basePad*0.9); if(showExif){ barH=Math.round(dh*0.13)+basePad; padB=Math.round(basePad*0.35); } else { barH=Math.round(dh*0.07); padB=Math.round(basePad*0.35); } bg='#ffffff'; fg='#141414'; sub='#8a8178'; }
@@ -3634,6 +3681,11 @@ function renderInner(maxEdge){
     // grande ainda cruzaria as linhas — com ele, a barra cresce junto.
     var fsEst=Math.max(10, Math.round((dw+padS*2)*0.021*exifScale));
     var barMin=Math.round(fsEst*6.4);
+    // Clássicos v92: a faixa é fina de propósito (só a marca d'água) —
+    // o piso genérico engordaria a faixa em foto retrato, então estas
+    // três usam um piso menor, só o bastante pras linhas não se cruzarem.
+    if(frame==='classicparams'||frame==='classicfull') barMin=Math.round(fsEst*4.6);
+    else if(frame==='classicsign') barMin=Math.round(fsEst*3.4);
     if(barH<barMin) barH=barMin;
   }
 
@@ -4121,6 +4173,101 @@ function drawStyleBar(c, frame, o){
         ft(c, o.location, W-pad, yRTC); yRTC+=Math.round(fs*1.5);
       }
       if(hasDateTC){ c.fillStyle=o.sub; c.font=xf('500 '+Math.round(fsS*0.98)+'px Manrope, sans-serif'); ft(c, e.date, W-pad, yRTC); }
+    }
+  }
+  else if(frame==='classicparams' || frame==='classicsign' || frame==='classicfull'){
+    // Clássicos v92 (exemplo do usuário): foto sem moldura em volta e só
+    // a faixa branca fina da marca d'água embaixo, com a
+    // linha do modelo à esquerda — a palavra-marca da marca da foto
+    // (vetor fiel da biblioteca, em preto) seguida do nome do modelo em
+    // negrito — e o selo ZEISS oficial. Marcas OPCIONAIS: só com os logos
+    // habilitados (o.showLogoBar = barLogoOn()); sem eles, fica só o
+    // texto do modelo. Os dados são sempre os do EXIF da foto.
+    var settingsCL=[e.focal, e.aperture, e.shutter?(/s$/.test(e.shutter)?e.shutter:e.shutter+'s'):'', e.iso?('ISO'+e.iso):''].filter(Boolean).join('   ');
+    var effHCL=barH-(o.captionExtra||0);
+    // Linha do modelo: palavra-marca (se houver marca reconhecida e os
+    // logos estiverem ligados) + modelo em negrito; com sealInLine, o
+    // divisor e o selo ZEISS pequeno vêm logo depois do modelo.
+    // reserveRight protege a área do lado direito (selo grande da
+    // "Parâmetros", palavra-marca da "Assinatura", pilha da "Completa").
+    function classicHead(x0, lineTop, modelPx, sealInLine, sealH, reserveRight){
+      var parts=splitBrandModel(cam);
+      var modelTxt=parts.model || cam;
+      var cx=x0;
+      if(o.showLogoBar && parts.b){
+        var wm=brandLogoMetrics(parts.b.id, Math.round(modelPx*0.74), Math.round((W-pad*2)*0.30));
+        if(wm){ paintBrandLogo(c, wm, cx, lineTop+Math.round(modelPx*0.54), o.fg); cx+=wm.logoW+Math.round(modelPx*0.34); }
+      }
+      var mp=modelPx;
+      c.fillStyle=o.fg; c.font=xf('800 '+mp+'px Manrope, sans-serif');
+      var maxMW=(W-pad)-cx-(reserveRight||0);
+      while(mp>11 && modelTxt && c.measureText(modelTxt).width>maxMW){ mp-=1; c.font=xf('800 '+mp+'px Manrope, sans-serif'); }
+      c.textAlign='left'; c.textBaseline='top';
+      if(modelTxt) ft(c, modelTxt, cx, lineTop);
+      cx+=modelTxt ? c.measureText(modelTxt).width : 0;
+      // Selo inline (Assinatura/Completa): mesma guarda da "Parâmetros"
+      // — sem camera/modelo (sem EXIF), o selo nao sai sozinho na faixa.
+      if(sealInLine && o.showLogoBar && cam){
+        var smH=brandLogoMetrics('zeiss', sealH, Math.round(fs*3.6));
+        if(smH){
+          var divX=cx+Math.round(fs*0.55);
+          c.fillStyle=o.sub; c.globalAlpha=.45;
+          c.fillRect(divX, lineTop+Math.round(mp*0.10), Math.max(1, Math.round(fs*0.06)), Math.round(mp*0.88));
+          c.globalAlpha=1;
+          paintBrandLogo(c, smH, divX+Math.round(fs*0.55), lineTop+Math.round(mp*0.5), null);
+          cx=divX+Math.round(fs*0.55)+smH.logoW;
+        }
+      }
+      return cx;
+    }
+    if(frame==='classicparams'){
+      // "Parâmetros": modelo grande + parâmetros embaixo, à esquerda;
+      // selo ZEISS compacto à direita, centrado na faixa. Sem camera/
+      // modelo pra mostrar (sem EXIF), o selo nao sai sozinho: sobra
+      // so a faixa branca.
+      var modelPxA=Math.round(fs*1.95);
+      var blockHA=Math.round(modelPxA*1.28)+Math.round(fs*1.1);
+      var topA=y0+Math.max(0, Math.round((effHCL-blockHA)/2));
+      var sealHA=(o.showLogoBar && cam) ? Math.round(effHCL*0.43) : 0;
+      classicHead(pad, topA, modelPxA, false, 0, sealHA ? sealHA+Math.round(fs*1.1) : Math.round(fs*0.4));
+      if(settingsCL){
+        c.fillStyle=o.sub; c.font=xf('600 '+Math.round(fs*0.98)+'px Manrope, sans-serif'); c.textAlign='left'; c.textBaseline='top';
+        ft(c, settingsCL, pad, topA+Math.round(modelPxA*1.28));
+      }
+      if(sealHA){
+        var smA=brandLogoMetrics('zeiss', sealHA, Math.round((W-pad*2)*0.18));
+        if(smA) paintBrandLogo(c, smA, W-pad-smA.logoW, y0+Math.round(effHCL/2), null);
+      }
+    }
+    else if(frame==='classicsign'){
+      // "Assinatura": modelo + ZEISS à esquerda, numa linha só; à
+      // direita, a palavra-marca lenzframe do app.
+      var modelPxB=Math.round(fs*1.4);
+      var wmWB=Math.round(fs*1.12*(396/111))+Math.round(fs*1.2);
+      var topB=y0+Math.max(0, Math.round((effHCL-modelPxB)/2));
+      classicHead(pad, topB, modelPxB, true, Math.round(fs*1.5), wmWB);
+      paintLfWordmark(c, W-pad, y0+Math.round(effHCL/2), Math.round(fs*1.12), o.fg);
+    }
+    else {
+      // "Completa": modelo + ZEISS à esquerda; à direita, os parâmetros
+      // em negrito com a data/hora embaixo (data só com "Mostrar data").
+      var modelPxC=Math.round(fs*1.4);
+      var parPxC=Math.round(fs*1.02);
+      c.font=xf('700 '+parPxC+'px Manrope, sans-serif');
+      var rpWC=settingsCL ? c.measureText(settingsCL).width : 0;
+      var topC=y0+Math.max(0, Math.round((effHCL-modelPxC)/2));
+      classicHead(pad, topC, modelPxC, true, Math.round(fs*1.5), Math.round(rpWC)+Math.round(fs*1.3));
+      var showDateCL=o.showDate && !!e.date;
+      var stackHC=parPxC+(showDateCL ? Math.round(fsS*1.5) : 0);
+      var stackTC=y0+Math.max(0, Math.round((effHCL-stackHC)/2));
+      if(settingsCL){
+        c.fillStyle=o.fg; c.font=xf('700 '+parPxC+'px Manrope, sans-serif'); c.textAlign='right'; c.textBaseline='top';
+        ft(c, settingsCL, W-pad, stackTC);
+      }
+      if(showDateCL){
+        c.fillStyle=o.sub; c.font=xf('500 '+Math.round(fsS*0.98)+'px Manrope, sans-serif'); c.textAlign='right';
+        ft(c, e.date, W-pad, stackTC+Math.round(fsS*1.5));
+      }
     }
   }
 
@@ -4763,9 +4910,12 @@ function logoSvgUri(svg, w, h){
    desenho na moldura via footerLogoMetrics). O registro em
    LOGO_IMGS[id] acontece ANTES de atribuir src, entao chamadas
    repetidas durante o decode nao duplicam o Image; o onload
-   re-renderiza quando o decode termina, se a marca ainda for a
-   selecionada — ate la, footerLogoMetrics devolve imgOk=false e o
-   desenho usa o fallback tipografico de sempre. A grade de logos
+   re-renderiza SEMPRE quando o decode termina (v92: tambem pras
+   marcas desenhadas pelas molduras sem serem a selecionada — ex.:
+   o selo 'zeiss' dos classicos, que nunca e state.logoBrand; sem
+   isso o preview ficava preso no fallback tipografico enquanto o
+   export ja mostrava o selo oficial) — ate la, footerLogoMetrics
+   devolve imgOk=false e o desenho usa o fallback tipografico. A grade de logos
    continua usando o SVG inline (LOGO_SVG), sem passar por aqui. */
 function __ensureLogoImgs(id){
   if(!id || !window.LOGO_SVG || !LOGO_SVG[id]) return null;
@@ -4775,7 +4925,7 @@ function __ensureLogoImgs(id){
   ['d','l'].forEach(function(k){
     if(!e[k]) return;
     var img=new Image();
-    img.onload=function(){ if(state.logoBrand===id) scheduleRender(); };
+    img.onload=function(){ scheduleRender(); };
     img.src=logoSvgUri(e[k], e.w*sc, 480);
     rec[k]=img;
   });
@@ -4869,6 +5019,136 @@ function drawFooterLogoPos(c, areaX, areaW, yCenter, barH, maxW, maxH){
    "Mostrar logo" ligado) */
 function barLogoOn(){
   return !!state.logoBrand && (!$('optShowLogo') || $('optShowLogo').checked);
+}
+
+/* ---------- Clássicos v91: marcas da foto (palavra-marca + selo) ----------
+   As 3 molduras clássicas novas mostram a palavra-marca DA MARCA DA FOTO
+   (ex.: o lettering vivo de um celular vivo) seguida do nome do modelo, e
+   o selo ZEISS — sempre a partir dos vetores fiéis da biblioteca de logos
+   (LOGO_SVG), nunca desenhados à mão. As marcas são OPCIONAIS, como em
+   todo o app: só aparecem com os logos habilitados (barLogoOn()); com os
+   logos desligados, a moldura mostra só o texto do modelo, sem marca
+   nenhuma. As funções abaixo generalizam a pintura do rodapé
+   (footerLogoMetrics/paintFooterLogo) pra uma marca qualquer e uma
+   altura explícita, reusando o mesmo carregamento sob demanda
+   (__ensureLogoImgs/LOGO_IMGS) e a mesma reserva tipográfica. */
+/* Separa marca e modelo do texto da câmera ("vivo X90 Pro+" -> marca
+   vivo + modelo "X90 Pro+"). A marca é localizada comparando o início do
+   texto com nome/texto/id das marcas da biblioteca (vale a correspondência
+   mais longa); sem correspondência, model é o texto inteiro e id é null. */
+function splitBrandModel(cam){
+  cam=(cam||'').trim();
+  if(!cam) return {id:null, b:null, model:''};
+  var low=cam.toLowerCase(), best=null;
+  for(var i=0;i<LOGOS.length;i++){
+    var b=LOGOS[i];
+    var toks=[b.name, b.text, b.id, String(b.name||'').split(' ')[0]];
+    for(var j=0;j<toks.length;j++){
+      var t=String(toks[j]||'').toLowerCase().trim();
+      if(!t) continue;
+      if(low===t || low.indexOf(t+' ')===0){
+        if(!best || t.length>best.tok.length) best={tok:t, b:b};
+      }
+    }
+  }
+  if(!best) return {id:null, b:null, model:cam};
+  return {id:best.b.id, b:best.b, model:cam.slice(best.tok.length).trim()||cam};
+}
+/* Mede um logo da biblioteca numa altura-alvo explícita (sem desenhar):
+   mesma conta do footerLogoMetrics, mas pra qualquer marca e sem o
+   state.logoSize — quem chama é o layout da moldura. */
+function brandLogoMetrics(id, targetH, maxW){
+  var b=logoById(id); if(!b) return null;
+  if(!maxW || maxW<16) return null;
+  var svgE=window.LOGO_SVG ? LOGO_SVG[id] : null;
+  if(svgE && !LOGO_IMGS[id]) __ensureLogoImgs(id);
+  var rec=LOGO_IMGS[id];
+  var img=rec ? (rec.d || rec.l) : null;
+  var imgOk=!!(img && img.complete && img.naturalWidth>0);
+  var logoH=Math.max(8, Math.round(targetH)), logoW=0, px=0;
+  if(imgOk && svgE){
+    logoW=Math.round(logoH*(svgE.w/svgE.h));
+    if(logoW>maxW){ logoW=Math.round(maxW); logoH=Math.max(8, Math.round(logoW*(svgE.h/svgE.w))); }
+  } else {
+    px=logoH;
+    logoW=logoTextWidth(ctx, b, px);
+    if(logoW>maxW && logoW>0){ px=Math.max(8, Math.round(px*maxW/logoW)); logoW=logoTextWidth(ctx, b, px); logoH=px; }
+    if(logoW<=0) return null;
+  }
+  return {b:b, img:img, imgOk:imgOk, logoW:logoW, logoH:logoH, px:px};
+}
+/* Pinta uma imagem recortada numa cor só (a silhueta do vetor com a cor
+   pedida): é assim que a palavra-marca da foto sai em preto sobre a barra
+   branca, como nas marcas d'água de referência, mesmo o vetor original
+   tendo a cor da marca. */
+var __tintCv=null;
+function paintTintedImg(c, img, x, y, w, h, color){
+  w=Math.max(1, Math.round(w)); h=Math.max(1, Math.round(h));
+  if(!__tintCv) __tintCv=document.createElement('canvas');
+  var t=__tintCv;
+  if(t.width!==w) t.width=w;
+  if(t.height!==h) t.height=h;
+  var tc=t.getContext('2d');
+  if(!tc){ c.drawImage(img, x, y, w, h); return; }
+  tc.clearRect(0,0,w,h);
+  tc.globalCompositeOperation='source-over';
+  tc.drawImage(img, 0, 0, w, h);
+  tc.globalCompositeOperation='source-in';
+  tc.fillStyle=color; tc.fillRect(0,0,w,h);
+  c.drawImage(t, x, y, w, h);
+}
+/* Pinta o logo de uma marca qualquer da biblioteca (métricas de
+   brandLogoMetrics) centrado na vertical em yCenter. Com `tint`, o vetor
+   sai recortado nessa cor (palavra-marca); sem `tint`, sai nas cores
+   oficiais (selo ZEISS). Retorna a largura desenhada. */
+function paintBrandLogo(c, m, x, yCenter, tint){
+  if(!m || !c) return 0;
+  c.save();
+  c.globalAlpha=1;
+  c.shadowColor='rgba(0,0,0,0)'; c.shadowBlur=0; c.shadowOffsetY=0;
+  var y=Math.round(yCenter-m.logoH/2);
+  if(m.imgOk){
+    if(tint) paintTintedImg(c, m.img, Math.round(x), y, m.logoW, m.logoH, tint);
+    else c.drawImage(m.img, Math.round(x), y, m.logoW, m.logoH);
+  } else {
+    try{ c.letterSpacing=(m.b.sp*m.px)+'px'; }catch(_){}
+    c.font=logoFontStr(m.b, m.px);
+    c.fillStyle=tint || m.b.dark;
+    c.textAlign='left'; c.textBaseline='middle';
+    c.fillText(m.b.text, x, yCenter);
+    try{ c.letterSpacing='0px'; }catch(_){}
+  }
+  c.restore();
+  return m.logoW;
+}
+/* Palavra-marca do próprio app (data:image/png;base64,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, a mesma do
+   topo do Início), carregada sob demanda e recortada na cor do texto da
+   barra — na barra branca ela sai preta, como no exemplo da moldura
+   "Assinatura". Enquanto a imagem não carrega, vale a reserva
+   tipográfica no mesmo estilo (minúsculas em negrito). */
+var __lfWmImg=null;
+function lfWordmarkImg(){
+  if(__lfWmImg) return __lfWmImg;
+  var im=new Image();
+  im.onload=function(){ scheduleRender(); };
+  im.src='data:image/png;base64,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';
+  __lfWmImg=im;
+  return im;
+}
+function paintLfWordmark(c, xRight, yCenter, targetH, color){
+  var im=lfWordmarkImg();
+  var h=Math.max(8, Math.round(targetH)), w=Math.round(h*(396/111));
+  if(im.complete && im.naturalWidth>0){
+    paintTintedImg(c, im, Math.round(xRight-w), Math.round(yCenter-h/2), w, h, color);
+    return w;
+  }
+  c.save();
+  c.font='800 '+h+'px Manrope, sans-serif';
+  c.fillStyle=color; c.textAlign='right'; c.textBaseline='middle';
+  c.fillText('lenzframe', xRight, yCenter);
+  var tw=c.measureText('lenzframe').width;
+  c.restore();
+  return tw;
 }
 
 function dataUrlToBlob(u, fmt){
@@ -5329,7 +5609,7 @@ function peSyncTonePanel(){
   var st=$('inTcTone'), sc=$('inTcColor'); if(st) st.value=tc.t; if(sc) sc.value=tc.c;
   var ot=$('oTcTone'), oc=$('oTcColor'); if(ot) ot.textContent=tc.t; if(oc) oc.textContent=tc.c;
   var dot=$('peToneDot'); if(dot){ dot.style.left=((tc.c+100)/2)+'%'; dot.style.top=((100-tc.t)/2)+'%'; }
-  var pad=$('peTonePad'); if(pad) pad.setAttribute('aria-valuetext','Tom '+tc.t+', Cor '+tc.c);
+  var pad=$('peTonePad'); if(pad) pad.setAttribute('aria-valuetext',(window.__lfT?__lfT('toneValue',tc.t,tc.c):'Tom '+tc.t+', Cor '+tc.c));
 }
 /* V41: o painel Tom/Cor abre sob demanda — pela engrenagem (⚙) da
    miniatura selecionada ou tocando de novo no filtro já selecionado —
@@ -6004,17 +6284,25 @@ var SAMPLE_META={
   vivopills:{brand:'Apple',model:'iPhone 15 Pro Max',focal:'2.22',ap:'2.2',sh:'1/100',iso:'125',date:'2025.09.06',author:'Ashwin Kp'},
   vivocenter:{brand:'Sony',model:'ILCE-6500',focal:'38',ap:'4.0',sh:'1/640',iso:'200',date:'2017.08.28',loc:'',author:'skigh_tv'},
   threecols:{brand:'DJI',model:'L1D-20c',focal:'10.26',ap:'6.3',sh:'1/800',iso:'100',date:'2020.05.12',loc:'Hawaii, USA',author:'Jess Loiterton'},
+  classicparams:{brand:'DJI',model:'L1D-20c',focal:'10.26',ap:'2.8',sh:'1/240',iso:'100',date:'2019.02.08',loc:'Fuvahmulah, Maldives',author:'Asad Photo Maldives'},
+  classicsign:{brand:'Sony',model:'ILCE-6500',focal:'38',ap:'4.0',sh:'1/640',iso:'200',date:'2017.08.28',loc:'',author:'skigh_tv'},
+  classicfull:{brand:'Canon',model:'Canon EOS RP',focal:'102',ap:'9.0',sh:'1/320',iso:'100',date:'2025.06.01',loc:'Paris, France',author:'Regan Dsouza'},
   coverpure:{author:'Yassine Alaoui'},
   coverecho:{loc:'Antelope Canyon, Arizona',author:'Austin Sullivan'},
   coverelysian:{}
 };
+/* Clássicos v91: os cartões das 3 molduras novas reusam fotos de exemplo
+   que já existem em assets/samples/ (nenhuma foto nova): a foto aérea da
+   Editorial, a paisagem da Vivo Centro e a de Paris da moldura Frame —
+   os metadados de SAMPLE_META são os dessas fotos, como nos demais. */
+var SAMPLE_IMG={classicparams:'editorial', classicsign:'vivocenter', classicfull:'framewide'};
 function drawSamples(){
   document.querySelectorAll('canvas.tpl-sample').forEach(function(cv){
     var frame=cv.dataset.sample;
     var meta=SAMPLE_META[frame]||{};
     var img=new Image();
     img.onload=function(){ try{ paintSample(cv, img, meta); }catch(e){} };
-    img.src='assets/samples/'+frame+'.jpg';
+    img.src='assets/samples/'+(SAMPLE_IMG[frame]||frame)+'.jpg';
   });
 }
 function paintSample(cv, img, meta){
@@ -6023,11 +6311,11 @@ function paintSample(cv, img, meta){
   var M=meta.model||'', BR=meta.brand||'', FO=meta.focal||'', AP=meta.ap||'', SH=meta.sh||'', ISO=meta.iso||'', DT=meta.date||'', LC=meta.loc||'', AU=meta.author||'';
   var DTS=DT.replace(/\./g,'/');
   var SHS=/s$/.test(SH)?SH:(SH?SH+'s':'');
-  var photoH=(frame==='paramfoot'||frame==='paramcorner'||frame==='paramoverlay'||frame==='techsheet'||frame==='coverbig'||frame==='coverpure'||frame==='coverecho'||frame==='coverelysian')?H:(frame==='film35'?H-168:(frame==='framewide'?H-150:((frame==='vivopills'||frame==='vivocenter'||frame==='threecols')?H-118:H-78)));
+  var photoH=(frame==='paramfoot'||frame==='paramcorner'||frame==='paramoverlay'||frame==='techsheet'||frame==='coverbig'||frame==='coverpure'||frame==='coverecho'||frame==='coverelysian')?H:(frame==='film35'?H-168:(frame==='framewide'?H-150:(frame==='classicparams'?H-74:(frame==='classicsign'?H-54:(frame==='classicfull'?H-68:((frame==='vivopills'||frame==='vivocenter'||frame==='threecols')?H-118:H-78))))));
   // moldura base
   var bgc = frame==='letterbox' ? '#000000' : (frame==='film35' ? '#0a0a0a' : (frame==='framethin' ? '#f2e9d8' : '#ffffff'));
   x.fillStyle=bgc; x.fillRect(0,0,W,H);
-  var pad=(frame==='letterbox'||frame==='paramfoot'||frame==='paramcorner'||frame==='paramoverlay'||frame==='techsheet'||frame==='coverbig'||frame==='coverpure'||frame==='coverecho'||frame==='coverelysian')?0:(frame==='film35'?46:(frame==='framewide'?64:(frame==='framethin'?9:(frame==='minline'?12:18))));
+  var pad=(frame==='letterbox'||frame==='paramfoot'||frame==='paramcorner'||frame==='paramoverlay'||frame==='techsheet'||frame==='coverbig'||frame==='coverpure'||frame==='coverecho'||frame==='coverelysian'||frame==='classicparams'||frame==='classicsign'||frame==='classicfull')?0:(frame==='film35'?46:(frame==='framewide'?64:(frame==='framethin'?9:(frame==='minline'?12:18))));
   var ph2=photoH-pad;
   var photoW=(frame==='techsheet')?Math.round(W*0.67):W-pad*2;
   if(frame==='vivocenter'){ x.save(); x.shadowColor='rgba(15,12,8,.38)'; x.shadowBlur=22; x.shadowOffsetY=10; x.fillStyle='#ffffff'; x.fillRect(pad,pad,photoW,ph2); x.restore(); }
@@ -6207,6 +6495,60 @@ function paintSample(cv, img, meta){
     x.font='500 11px Manrope, sans-serif'; x.fillText(FO+'mm f/'+AP+' '+SHS+' ISO'+ISO, W/2, y0+48);
     x.font='700 13px Manrope, sans-serif'; x.textAlign='right'; x.fillText(LC, W-28, y0+26);
     x.fillStyle='#8a8178'; x.font='500 10px Manrope, sans-serif'; x.fillText(DT, W-28, y0+46);
+  } else if(frame==='classicparams'||frame==='classicsign'||frame==='classicfull'){
+    // Cartões dos Clássicos v91: mesmo desenho das molduras — palavra-
+    // marca da marca + modelo em negrito à esquerda e o selo ZEISS
+    // (aqui, o escudo azul desenhado como nos demais cartões).
+    var MS=(BR && M.indexOf(BR)===0)?M.slice(BR.length).trim():M;
+    var barHS=(frame==='classicparams')?74:((frame==='classicsign')?54:68);
+    var cyS=photoH+Math.round(barHS/2);
+    function sealS(sx, sy, ss){
+      x.save();
+      x.fillStyle='#141e8c'; x.beginPath();
+      if(x.roundRect){ x.roundRect(sx, sy, ss, ss, Math.round(ss*0.10)); } else { x.rect(sx, sy, ss, ss); }
+      x.fill();
+      x.fillStyle='#ffffff'; x.font='800 '+Math.round(ss*0.21)+'px Manrope, sans-serif'; x.textAlign='center'; x.textBaseline='middle';
+      x.fillText('ZEISS', sx+ss/2, sy+ss/2+1);
+      x.restore();
+    }
+    function headS(fsS2, sealSmall){
+      var hx=28;
+      x.save(); x.textBaseline='middle'; x.textAlign='left';
+      x.fillStyle='#191919'; x.font='800 '+fsS2+'px Manrope, sans-serif';
+      x.fillText(BR, hx, cyS); hx+=x.measureText(BR).width+Math.round(fsS2*0.32);
+      x.fillText(MS, hx, cyS); hx+=x.measureText(MS).width;
+      x.restore();
+      if(sealSmall){
+        var ssS=Math.round(barHS*0.44);
+        hx+=14;
+        x.fillStyle='rgba(138,129,120,.55)'; x.fillRect(hx, cyS-Math.round(ssS*0.36), 1, Math.round(ssS*0.72));
+        sealS(hx+13, cyS-Math.round(ssS/2), ssS);
+      }
+      return hx;
+    }
+    if(frame==='classicparams'){
+      x.save(); x.textAlign='left';
+      x.fillStyle='#191919'; x.font='800 27px Manrope, sans-serif';
+      var bwP=x.measureText(BR).width;
+      x.fillText(BR, 28, y0+27); x.fillText(MS, 28+bwP+9, y0+27);
+      x.fillStyle='#8a8178'; x.font='500 12.5px monospace';
+      x.fillText(FO+'mm  f/'+AP+'  '+SHS+'  ISO '+ISO, 28, y0+52);
+      x.restore();
+      sealS(W-28-32, photoH+21, 32);
+    } else if(frame==='classicsign'){
+      headS(21, true);
+      x.save(); x.fillStyle='#191919'; x.font='800 19px Manrope, sans-serif'; x.textAlign='right'; x.textBaseline='middle';
+      x.fillText('lenzframe', W-28, cyS);
+      x.restore();
+    } else {
+      headS(21, true);
+      x.save(); x.textAlign='right';
+      x.fillStyle='#191919'; x.font='700 15px Manrope, sans-serif';
+      x.fillText(FO+'mm  f/'+AP+'  '+SHS+'  ISO'+ISO, W-28, y0+30);
+      x.fillStyle='#8a8178'; x.font='500 11.5px Manrope, sans-serif';
+      x.fillText(DT, W-28, y0+52);
+      x.restore();
+    }
   } else {
     x.fillStyle=fg; x.font='800 19px Manrope, sans-serif'; x.textAlign='left'; x.fillText(BR, pad+4, y0+28);
     x.textAlign='center'; x.font='600 16px Manrope, sans-serif'; x.fillText(M, W/2, y0+18);
@@ -8030,7 +8372,7 @@ function proSyncCurveWarn(){
   ['rgb','r','g','b'].forEach(function(k){ if(state.pro && state.pro.curves && proCurveInverted(state.pro.curves[k])) bad.push(names[k]); });
   if(!bad.length){ el.hidden=true; return; }
   el.hidden=false;
-  el.textContent='⚠ Curva invertida ('+bad.join(', ')+') — os meios-tons solarizam. Arraste os pontos pra voltar a subir, ou mantenha assim de propósito.';
+  el.textContent=(window.__lfT?__lfT('curveWarn',bad.join(', ')):'⚠ Curva invertida ('+bad.join(', ')+') — os meios-tons solarizam. Arraste os pontos pra voltar a subir, ou mantenha assim de propósito.');
 }
 var proCh='rgb';
 var PRO_CH_COLORS={ rgb:'#e8e8e8', r:'#ff5a4d', g:'#57d977', b:'#4d8dff' };
@@ -8693,6 +9035,385 @@ syncWmColor();
 ['inWmShadow','inWmRepeat','expFormat'].forEach(function(id){
   var el=$(id); if(el) syncDropTrigger(el);
 });
+})();
+</script>
+<script>
+/* ================= V90: IDIOMAS — Português / English =================
+   Tradução completa da interface. O texto-fonte do app é português;
+   quando o idioma ativo é inglês, um dicionário (texto exato -> inglês)
+   é aplicado sobre os nós de texto e os atributos visíveis (placeholder,
+   aria-label, alt) de toda a página — inclusive o conteúdo gerado depois
+   (ferramentas, filtros, presets, menus), observado via MutationObserver.
+   Cada nó guarda o original em português, então voltar pra português
+   restaura tudo. Nomes próprios de molduras, marcas/logos, valores EXIF
+   e a assinatura do usuário NÃO entram no dicionário (não traduzem).
+   Os avisos (showToast) passam pelo mesmo dicionário + regras com
+   trechos dinâmicos (nome do preset, dimensões etc.).
+   Detecção: sem escolha manual salva, vale o idioma do aparelho
+   (navigator.language / locale do Capacitor) — "en*" nasce em inglês,
+   qualquer outro caso em português. A escolha manual no Perfil persiste
+   nas preferências do aparelho (state.lang do PREFS_KEY + chave reserva). */
+var I18N_EN={
+"Moldura • Edição • Marca d'água":"Frame • Editing • Watermark",
+"Favoritos":"Favorites","Clássico":"Classic","Minimalista":"Minimalist","Parâmetros":"Parameters","Completa":"Complete",
+"＋ Adicionar molduras":"＋ Add frames","Mais modelos em breve ♥️":"More frames coming soon ♥️",
+"Nenhuma moldura favoritada ainda.":"No favorite frames yet.","Toque no":"Tap the",
+"de uma moldura para favoritar — ela fica salva aqui pra você achar rápido.":"on a frame to favorite it — it stays saved here so you can find it quickly.",
+"Toque na imagem para ver em tela cheia":"Tap the image to view full screen",
+"Trocar Modelo":"Change Frame","Trocar Foto":"Change Photo","Editar":"Edit","Salvar":"Save",
+"Início":"Home","Perfil":"Profile",
+"Fotografia • Molduras com EXIF, edição e marca d'água — tudo no seu aparelho.":"Photography • EXIF frames, editing and watermark — all on your device.",
+"Trocar foto de perfil":"Change profile photo","Assinatura / Marca d'água":"Signature / Watermark",
+"Assinatura do rodapé":"Footer signature","Texto da marca d'água":"Watermark text",
+"EXIF fixo padrão":"Default fixed EXIF","Usar EXIF fixo":"Use fixed EXIF","Preenche fotos sem EXIF":"Fills in photos without EXIF",
+"Priorizar EXIF fixo":"Prioritize fixed EXIF","Sobrepõe o EXIF lido da foto":"Overrides the EXIF read from the photo",
+"Só completa o que falta: se a foto tem EXIF de verdade, é ele que vale na moldura.":"It only fills in what's missing: if the photo has real EXIF, that's what shows on the frame.",
+"Com o Priorizar ligado, os valores fixos vencem sempre — mesmo quando a foto tem EXIF de verdade. Ele só funciona junto do “Usar EXIF fixo”.":"With Prioritize on, the fixed values always win — even when the photo has real EXIF. It only works together with “Use fixed EXIF”.",
+"Os campos abaixo são os valores usados quando a foto não tem EXIF — ou em todas as fotos, com o Priorizar ligado:":"The fields below are the values used when the photo has no EXIF — or on every photo, with Prioritize on:",
+"Abertura":"Aperture","Velocidade":"Shutter speed","Distância focal":"Focal length",
+"Idioma":"Language",
+"Na primeira abertura, o app usa o idioma do seu aparelho. Troque aqui quando quiser — a escolha fica salva neste aparelho.":"On first launch, the app uses your device's language. Switch here anytime — your choice is saved on this device.",
+"Dicas de uso":"Usage tips","Toque numa":"Tap a","moldura":"frame",
+"no Início e depois escolha a foto — ela já abre no editor com a moldura aplicada.":"on Home, then choose the photo — it opens right in the editor with the frame applied.",
+"de uma moldura para favoritar; no":"on a frame to favorite it; in",
+", dá pra ajustar brilho, filtros, recorte, logo e todos os dados do rodapé.":", you can adjust brightness, filters, crop, logo and all the footer data.",
+"Toque na foto no editor para ver em":"Tap the photo in the editor to see it in","tela cheia":"full screen",
+"Pra proteger uma foto, ative a marca d'água em":"To protect a photo, turn on the watermark in","mosaico":"mosaic",
+"com opacidade baixa (25–35%).":"with low opacity (25–35%).",
+"Fonte":"Font",
+"— fonte principal do app e dos textos das molduras. Geométrica e bem legível em tamanhos pequenos, ela mantém o nome do dispositivo e a assinatura limpos no rodapé.":"— the app's main font, also used for the frame text. Geometric and very readable at small sizes, it keeps the device name and the signature clean in the footer.",
+"— usada nos dados técnicos (abertura, velocidade, ISO e focal), com algarismos alinhados como nos painéis de câmera. Nas molduras editoriais, a":"— used for technical data (aperture, shutter speed, ISO and focal length), with aligned digits like on camera panels. In editorial frames,",
+"(serifada) entra nos títulos.":"(serif) is used in titles.","No Editar, em":"In Edit, under","Moldura":"Frame",
+", dá pra trocar a fonte do texto EXIF do rodapé (Padrão, Mono, Serifada ou Sistema) e ligar":", you can change the footer EXIF text font (Default, Mono, Serif or System) and turn on",
+"itálico":"italic","e":"and","sublinhado":"underline",
+"— a escolha fica salva no aparelho e vale pra foto exportada.":"— the choice is saved on the device and applies to the exported photo.",
+"Privacidade":"Privacy","Política de Privacidade":"Privacy Policy",
+"Tudo é processado no seu aparelho: as fotos que você edita":"Everything is processed on your device: the photos you edit",
+"não saem do celular":"never leave your phone",
+"e não são enviadas para nenhum servidor. O app não pede conta, não coleta dados pessoais e não rastreia o seu uso. As suas preferências (assinatura, moldura, favoritos e EXIF fixo) ficam salvas só neste aparelho, e a foto só é compartilhada quando você toca em Salvar ou Compartilhar.":"and are never sent to any server. The app requires no account, collects no personal data and does not track your use. Your preferences (signature, frame, favorites and fixed EXIF) are stored only on this device, and a photo is only shared when you tap Save or Share.",
+"Créditos":"Credits","Looks de filme":"Film looks",
+"— os looks clássicos da Cor Pro são HaldCLUTs sob licença CC BY-SA 4.0, fonte NatronGitHub/clut:":"— the classic Color Pro looks are HaldCLUTs under the CC BY-SA 4.0 license, from NatronGitHub/clut:",
+"Sobre mim":"About me",
+"Criei esse aplicativo no intuito de cada um poder expressar sua paixão pela fotografia, assim como eu sou ♥️":"I created this app so everyone can express their passion for photography, just like I do ♥️",
+"Feito por um fotógrafo, para fotógrafos.":"Made by a photographer, for photographers.",
+"@flavio_photosx no Instagram":"@flavio_photosx on Instagram","Versão 1.9.33":"Version 1.9.33",
+"Processamento 100% local no celular — sua foto não sai do aparelho.":"100% local processing on your phone — your photo never leaves the device.",
+"↺ Redefinir":"↺ Reset","Concluir":"Done",
+"Brilho":"Brightness","Contraste":"Contrast","Saturação":"Saturation","Temperatura":"Temperature","Vinheta":"Vignette","Desfoque":"Blur","Granulado":"Grain","Gradiente":"Gradient",
+"Desfoque seletivo":"Selective blur","— fundo desfocado, assunto nítido":"— blurred background, sharp subject",
+"Total":"Full","Pincel":"Brush","Intensidade do desfoque":"Blur intensity","Suavidade da transição":"Transition softness",
+"Tamanho do círculo":"Circle size","Tamanho do pincel":"Brush size","Manter nítido":"Keep sharp","Desfocar":"Blur","Limpar":"Clear","⇄ Inverter":"⇄ Invert",
+"Radial: arraste na foto pra mover o círculo que fica nítido e ajuste o tamanho dele. Pincel: pinte a área que deve ficar nítida — o resto da foto recebe o desfoque.":"Radial: drag on the photo to move the circle that stays sharp and adjust its size. Brush: paint the area that should stay sharp — the rest of the photo gets the blur.",
+"Gradiente linear":"Linear gradient","— filtro graduado, só na foto":"— graduated filter, on the photo only",
+"Intensidade":"Intensity","Ângulo":"Angle","Degradê (suavidade)":"Feather (softness)",
+"Intensidade negativa escurece e positiva clareia. Com a intensidade diferente de zero, arraste na foto pra posicionar onde a transição começa.":"Negative intensity darkens and positive brightens. With intensity other than zero, drag on the photo to position where the transition starts.",
+"Básico":"Basic","Retrato":"Portrait","Paisagem":"Landscape","Momento":"Moment","Mais":"More",
+"Preto & Branco":"Black & White","Quente":"Warm","Frio":"Cool","Dramático":"Dramatic","Iluminado":"Bright","Porcelana":"Porcelain","Suave":"Soft","Rico":"Rich","Azul-petróleo":"Petrol Blue","Cibernético":"Cyber","Esmeralda":"Emerald","Preto e Dourado":"Black & Gold","Entardecer":"Sunset","Filme":"Film","Desbotado":"Faded","Mono Azul":"Mono Blue",
+"Tom":"Tone","· Cor":"· Color","Cor":"Color","Zerar":"Reset",
+"Arraste na grade ou use os controles: Tom gira as cores do filtro e Cor mexe na força delas, sempre de forma suave. Em 0, o filtro fica exatamente como é — e cada filtro guarda o seu próprio ajuste.":"Drag on the grid or use the controls: Tone rotates the filter's colors and Color changes their strength, always smoothly. At 0, the filter stays exactly as it is — and each filter keeps its own adjustment.",
+"Personalizado":"Custom","↺ Girar -90°":"↺ Rotate -90°","↻ Girar +90°":"↻ Rotate +90°","⇋ Espelhar H":"⇋ Flip H","⇅ Espelhar V":"⇅ Flip V","◎ Centralizar":"◎ Center",
+"O retângulo de corte é fixo: arraste a foto com um dedo pra posicionar e use a pinça pra aproximar ou afastar. A grade dos terços aparece enquanto você ajusta. O corte vale pra prévia e pra exportação, e o EXIF lido da foto continua o mesmo.":"The crop rectangle is fixed: drag the photo with one finger to position it and pinch to zoom in or out. The rule-of-thirds grid appears while you adjust. The crop applies to the preview and the export, and the EXIF read from the photo stays the same.",
+"Cor Pro":"Color Pro","Ferramentas profissionais de cor — liberadas por enquanto.":"Professional color tools — unlocked for now.",
+"Presets de filme":"Film presets",
+"Um toque aplica o look — depois dá pra ajustar por cima com as curvas, o HSL e o split toning abaixo.":"One tap applies the look — then you can fine-tune it with the curves, HSL and split toning below.",
+"Curvas":"Curves",
+"Arraste um ponto pra ajustar. Toque na linha pra criar um ponto novo e toque duas vezes num ponto pra apagar (as pontas ficam).":"Drag a point to adjust it. Tap the line to create a new point and double-tap a point to delete it (the end points stay).",
+"Vermelho":"Red","Laranja":"Orange","Amarelo":"Yellow","Verde":"Green","Ciano":"Cyan","Azul":"Blue","Roxo":"Purple",
+"Matiz":"Hue","Luminosidade":"Luminosity","Sombras":"Shadows","Realces":"Highlights","Equilíbrio":"Balance",
+"Equilíbrio negativo pesa pras sombras; positivo, pros realces.":"Negative balance leans toward the shadows; positive, toward the highlights.",
+"↺ Redefinir Cor Pro":"↺ Reset Color Pro",
+"Zera só os ajustes da Cor Pro (preset, look, curvas, HSL e split toning). Os ajustes do Ajustar e os filtros não mudam.":"Resets only the Color Pro adjustments (preset, look, curves, HSL and split toning). The Adjust settings and the filters don't change.",
+"Retrato quente":"Warm Portrait","Verão":"Summer","Cromo Vivo":"Vivid Chrome","P&B Clássico":"Classic B&W","Instantâneo":"Instant","Impressão":"Print",
+"Conteúdo da moldura":"Frame content","Mostrar dados EXIF":"Show EXIF data","Câmera e configurações na barra inferior":"Camera and settings in the bottom bar",
+"Espessura da borda":"Border thickness","Tamanho do texto EXIF":"EXIF text size","Fonte do texto EXIF":"EXIF text font",
+"Padrão":"Default","Serifada":"Serif","Sistema":"System",
+"Itálico e sublinhado do texto do rodapé — valem na prévia e na foto salva, e ficam salvos no aparelho.":"Italic and underline for the footer text — they apply to the preview and the saved photo, and are saved on the device.",
+"Cor da borda / fundo da moldura":"Frame border / background color",
+"Cor escolhida — vale pra borda e pro fundo da moldura, na prévia e na foto salva.":"Chosen color — applies to the frame's border and background, in the preview and the saved photo.",
+"Branco":"White","Preto":"Black","Desfoque gaussiano":"Gaussian blur",
+"No desfoque gaussiano, o fundo da moldura é a sua própria foto desfocada. Toque de novo na cor ativa pra voltar à cor original da moldura.":"With Gaussian blur, the frame's background is your own photo, blurred. Tap the active color again to return to the frame's original color.",
+"Mostrar logo":"Show logo",
+"Logo da marca à esquerda da barra inferior da moldura, ao lado do nome do dispositivo":"Brand logo on the left of the frame's bottom bar, next to the device name",
+"Escolha o logo":"Choose the logo","Sem logo":"No logo","Nenhum logo selecionado":"No logo selected","Logo selecionado:":"Selected logo:",
+"Tamanho no rodapé":"Size in the footer","Posição do logo no rodapé":"Logo position in the footer",
+"Esquerda":"Left","Centro":"Center","Direita":"Right",
+"O logo se move dentro da barra inferior e o restante do conteúdo (modelo, parâmetros, assinatura e data) se reorganiza sem sobrepor nada. Sem logo selecionado, nada aparece no lugar dele na moldura. O logo sai sempre opaco, e a versão clara ou escura é escolhida automaticamente conforme a cor da barra da moldura.":"The logo moves within the bottom bar and the rest of the content (model, parameters, signature and date) rearranges without overlapping anything. With no logo selected, nothing appears in its place on the frame. The logo is always opaque, and the light or dark version is chosen automatically based on the color of the frame's bar.",
+"Nome do dispositivo":"Device name",
+"Toque no campo pra modificar o texto — é o nome que aparece no centro da moldura. Vem do EXIF da foto e pode ser corrigido aqui.":"Tap the field to edit the text — it's the name shown in the center of the frame. It comes from the photo's EXIF and can be corrected here.",
+"Nome da câmera / dispositivo":"Camera / device name",
+"Dados lidos da foto":"Data read from the photo","Nenhuma foto carregada ainda.":"No photo loaded yet.",
+"Nenhum dado EXIF encontrado nesta foto.":"No EXIF data found in this photo.",
+"Isso é comum em fotos do WhatsApp, prints ou exports do Lightroom sem metadados. Preencha manualmente nos campos abaixo.":"This is common with WhatsApp photos, screenshots or Lightroom exports without metadata. Fill it in manually in the fields below.",
+"Câmera":"Camera","Editar manualmente":"Edit manually",
+"Se a foto veio do WhatsApp ou print e perdeu o EXIF, preencha aqui — é o que vai aparecer na moldura.":"If the photo came from WhatsApp or a screenshot and lost its EXIF, fill it in here — this is what will show on the frame.",
+"Distância Focal":"Focal Length","Toque na caixa de texto para modificar o texto":"Tap the text box to edit the text","Aplicar na moldura":"Apply to frame",
+"Data na moldura":"Date on the frame","Mostrar data":"Show date","Data":"Date",
+"Data da foto no canto direito da moldura, sob a assinatura":"Photo date in the right corner of the frame, under the signature",
+"Mostrar localização":"Show location",
+"Localização no rodapé da moldura; desligado, ela não aparece em nenhuma moldura":"Location in the frame footer; when off, it doesn't appear on any frame",
+"Data da foto":"Photo date","Localização (aparece no rodapé da moldura)":"Location (shown in the frame footer)",
+"A data vem do EXIF da foto. Se a foto perdeu os metadados, digite aqui o que deve aparecer na moldura.":"The date comes from the photo's EXIF. If the photo lost its metadata, type here what should appear on the frame.",
+"Assinatura na moldura":"Signature on the frame","Mostrar assinatura":"Show signature",
+"Seu @ no canto direito da moldura, ao lado da data":"Your @ in the right corner of the frame, next to the date",
+"Texto da assinatura":"Signature text","Legenda opcional (aparece na moldura)":"Optional caption (shown on the frame)",
+"Marca d'água sobre a foto":"Watermark on the photo","Ativar marca d'água":"Enable watermark",
+"Assinatura sobre a foto (separada da moldura)":"Signature over the photo (separate from the frame)",
+"Tamanho":"Size","Opacidade":"Opacity","Cor do texto":"Text color","Sombra":"Shadow","Escura":"Dark","Clara":"Light","Sem sombra":"No shadow",
+"Repetir (mosaico)":"Repeat (mosaic)","Não":"No","Sim — proteção":"Yes — protection","Posição":"Position",
+"Dica: pra proteger a foto antes de enviar pra cliente, ative o mosaico com opacidade baixa (25–35%). Pra postar, canto inferior direito com 70% fica discreto e profissional.":"Tip: to protect the photo before sending it to a client, turn on the mosaic with low opacity (25–35%). For posting, the bottom right corner at 70% looks discreet and professional.",
+"Texto da capa":"Cover text",
+"O título e a frase são desenhados sobre a foto nesta moldura Cover — na prévia e na foto exportada. A linha do autor usa a sua assinatura, da aba Assinatura.":"The title and the phrase are drawn over the photo on this Cover frame — in the preview and in the exported photo. The author line uses your signature, from the Signature tab.",
+"Título":"Title","Frase":"Phrase","∞ Sortear outra frase":"∞ Draw another phrase","Lugar (aparece na capa)":"Place (shown on the cover)",
+"Nas molduras Cover, os controles são só Assinatura, Lugar e Texto — logo, modelo, parâmetros e data não entram na capa.":"On Cover frames, the only controls are Signature, Place and Text — logo, model, parameters and date don't go on the cover.",
+"Assinatura":"Signature","Texto":"Text",
+"Exportação":"Export","A foto é sempre exportada na":"The photo is always exported at","qualidade máxima":"maximum quality",
+"— JPG com o máximo de detalhe e PNG sem perda, sem ajuste. Escolha o formato e baixe ou compartilhe por aqui, ou pelo botão":"— JPG with maximum detail and lossless PNG, no setting needed. Choose the format and download or share from here, or with the",
+"Formato":"Format","JPG — qualidade máxima":"JPG — maximum quality","PNG — sem perda":"PNG — lossless","Baixar":"Download","Compartilhar":"Share",
+"Recortar":"Crop","Estilos":"Styles","Ajustar":"Adjust","Modelo":"Model","Exportar":"Export",
+"Cancelar":"Cancel","Recortar foto":"Crop photo","Usar foto":"Use photo",
+"Arraste a foto para posicionar dentro do círculo. Use o zoom ou a pinça com dois dedos para aproximar.":"Drag the photo to position it inside the circle. Use the slider or pinch with two fingers to zoom in.",
+"Deseja sair do LenzFrame?":"Leave LenzFrame?",
+"A foto carregada e os ajustes que ainda não foram salvos ficam como estão quando você voltar.":"The loaded photo and any adjustments not yet saved stay as they are when you come back.",
+"Sair":"Exit","Foto pronta ✓":"Photo ready ✓","⬇ Baixar foto":"⬇ Download photo","↗ Compartilhar / Salvar na galeria":"↗ Share / Save to gallery","Fechar":"Close",
+"Se o download não começar:":"If the download doesn't start:","toque e segure na foto":"touch and hold the photo","acima e escolha":"above and choose",
+"“Salvar imagem”":"“Save image”","quando o aparelho oferecer essa opção — ou toque em":"when your device offers that option — or tap",
+"e envie a foto pra galeria ou pra outro app.":"and send the photo to the gallery or another app.",
+"Escolher cor":"Choose color","Prévia ao vivo":"Live preview","Definir":"Set","Escolher":"Choose",
+"Cor das sombras":"Shadow color","Cor dos realces":"Highlight color","Cor do texto da marca d'água":"Watermark text color",
+"✓ Nos Favoritos — tocar para remover":"✓ In Favorites — tap to remove","+ Adicionar aos Favoritos":"+ Add to Favorites",
+"Adicionar aos Favoritos":"Add to Favorites","Remover dos Favoritos":"Remove from Favorites",
+"Algo falhou neste aparelho, mas o app continua aberto. Toque em Nova foto para tentar de novo.":"Something failed on this device, but the app is still open. Tap New photo to try again.",
+"Menu, perfil e configurações":"Menu, profile and settings","Voltar às molduras":"Back to frames","Ajuda, perfil e informações do app":"Help, profile and app info",
+"Editar foto":"Edit photo","Fechar o editor de foto":"Close the photo editor","Desfazer edição":"Undo edit","Refazer edição":"Redo edit",
+"Valor do ajuste selecionado":"Selected adjustment value","Modo do desfoque":"Blur mode","Fechar configuração de tonalidade":"Close tone settings",
+"Grade de tom e cor do filtro":"Filter tone and color grid","Rotação em graus":"Rotation in degrees","Canal da curva":"Curve channel",
+"Gráfico de curvas — arraste os pontos para ajustar":"Curves graph — drag the points to adjust","Cor do HSL":"HSL color",
+"Escolher cor das sombras":"Choose shadow color","Escolher cor dos realces":"Choose highlight color","Escolher cor do texto da marca d'água":"Choose watermark text color",
+"Fonte do texto EXIF do rodapé":"Footer EXIF text font","Itálico no texto EXIF":"Italic in the EXIF text","Sublinhado no texto EXIF":"Underline in the EXIF text",
+"Cor da moldura":"Frame color","Escolher foto de perfil":"Choose profile photo","Foto de perfil":"Profile photo","Recortar foto de perfil":"Crop profile photo",
+"Foto escolhida para recortar":"Photo chosen for cropping","Zoom da foto de perfil":"Profile photo zoom","Foto em tela cheia":"Photo in full screen",
+"Fechar tela cheia":"Close full screen","Foto com moldura EXIF em tela cheia":"Photo with EXIF frame in full screen","Sair do LenzFrame":"Leave LenzFrame",
+"Foto pronta para salvar ou compartilhar":"Photo ready to save or share","Foto com moldura EXIF pronta para salvar":"Photo with EXIF frame ready to save",
+"Voltar":"Back","Navegação principal":"Main navigation","Cores sugeridas":"Suggested colors","Opções":"Options",
+"Prévia da foto com a cor aplicada":"Preview of the photo with the color applied","Código hexadecimal da cor":"Hex color code",
+"Topo esquerdo":"Top left","Topo centro":"Top center","Topo direito":"Top right","Meio esquerdo":"Middle left","Meio direito":"Middle right",
+"Baixo esquerdo":"Bottom left","Baixo centro":"Bottom center","Baixo direito":"Bottom right","Valor":"Value",
+"Seu nome ou @":"Your name or @","Ex: © Seu nome":"E.g. © Your name","Escreva uma frase ou sorteie uma":"Write a phrase or draw one","Ex: Rio de Janeiro — pôr do sol":"E.g. Rio de Janeiro — sunset",
+"Abrindo o compartilhar do aparelho ✓":"Opening the device share sheet ✓","Adicionada aos Favoritos ✓":"Added to Favorites ✓","Compartilhado ✓":"Shared ✓",
+"Convertendo foto HEIC…":"Converting HEIC photo…","Cor Pro redefinida — os outros ajustes não mudaram":"Color Pro reset — the other adjustments didn't change",
+"Corte centralizado":"Crop centered","Dados EXIF atualizados na moldura ✓":"EXIF data updated on the frame ✓",
+"Edição redefinida — tudo voltou ao zero":"Edit reset — everything back to zero","Edição resetada":"Edit reset",
+"Escolha um arquivo de imagem":"Choose an image file","Escolha uma foto pra começar a editar":"Choose a photo to start editing",
+"Escolha uma foto pra ver a prévia com a moldura":"Choose a photo to see the preview with the frame",
+"Este aparelho não abriu o compartilhar — baixe a foto ou toque e segure nela pra salvar":"This device didn't open sharing — download the photo or touch and hold it to save",
+"Foto de perfil atualizada ✓":"Profile photo updated ✓",
+"Foto pronta — toque em Baixar ou segure na foto pra salvar":"Photo ready — tap Download or hold the photo to save",
+"Foto pronta — use os botões abaixo pra salvar ou compartilhar":"Photo ready — use the buttons below to save or share",
+"Gerando a foto em alta resolução…":"Generating the photo in high resolution…","Look desligado":"Look off",
+"Modelo aplicado — escolha uma foto pra ver o resultado":"Frame applied — choose a photo to see the result","Modelo aplicado ✓":"Frame applied ✓",
+"Moldura escolhida — agora selecione a foto":"Frame chosen — now select the photo","Muitos pontos nesta curva":"Too many points on this curve",
+"Máscara limpa":"Mask cleared","Não consegui abrir esta foto":"Couldn't open this photo",
+"Não consegui abrir esta foto (HEIC) neste aparelho — converta para JPG e tente de novo":"Couldn't open this photo (HEIC) on this device — convert it to JPG and try again",
+"Não consegui abrir esta foto (RAW) neste aparelho — converta para JPG e tente de novo":"Couldn't open this photo (RAW) on this device — convert it to JPG and try again",
+"Não consegui abrir esta foto neste aparelho — tente outra da galeria":"Couldn't open this photo on this device — try another from the gallery",
+"Não consegui exportar — tente JPG":"Couldn't export — try JPG","Não consegui gerar a foto":"Couldn't generate the photo",
+"Não consegui salvar o recorte — tente outra foto":"Couldn't save the crop — try another photo",
+"Para fechar, use o botão Home do aparelho":"To close, use the device's Home button","Preset desligado":"Preset off",
+"Prévia ajustada para este aparelho":"Preview adjusted for this device","Removida dos Favoritos":"Removed from Favorites",
+"Foto carregada — EXIF lido e preservado na moldura ✓":"Photo loaded — EXIF read and preserved on the frame ✓",
+"Foto carregada — sem EXIF, preencha os dados em Modelo, Parâmetros e Data no Editar":"Photo loaded — no EXIF, fill in the data under Model, Parameters and Date in Edit"
+};
+/* Textos compostos (com valores no meio) usados por trechos do app via __lfT. */
+var I18N_COMP={
+  sizeNote:{pt:" • original {0} × {1} reduzida na carga",en:" • original {0} × {1} downscaled on load"},
+  noExif:{pt:" • sem EXIF",en:" • no EXIF"},
+  capNote:{pt:"Foto muito grande ({0} × {1}) — carregada em {2} × {3} pra caber na memória do aparelho. ",en:"Very large photo ({0} × {1}) — loaded at {2} × {3} to fit in this device's memory. "},
+  lensNote:{pt:"(lente: {0})",en:"(lens: {0})"},
+  lensReal:{pt:"(real da lente)",en:"(actual lens)"},
+  curveWarn:{pt:"⚠ Curva invertida ({0}) — os meios-tons solarizam. Arraste os pontos pra voltar a subir, ou mantenha assim de propósito.",en:"⚠ Inverted curve ({0}) — midtones will solarize. Drag the points back up, or keep it that way on purpose."},
+  toneValue:{pt:"Tom {0}, Cor {1}",en:"Tone {0}, Color {1}"}
+};
+window.__lang='pt';
+window.__langManual=false;
+function __lfNorm(s){ return String(s).replace(/ /g,' ').replace(/\s+/g,' ').trim(); }
+function __lfDict(s){ if(typeof s!=='string') return null; var v=I18N_EN[__lfNorm(s)]; return (v!=null)?v:null; }
+function __lfName(n){ var v=__lfDict(n); return v!=null?v:n; }
+window.__lfT=function(key){
+  var e=I18N_COMP[key]; if(!e) return '';
+  var s=(window.__lang==='en')?e.en:e.pt;
+  for(var i=1;i<arguments.length;i++){ s=s.split('{'+(i-1)+'}').join(String(arguments[i])); }
+  return s;
+};
+function __lfToast(msg){
+  if(window.__lang!=='en' || typeof msg!=='string') return msg;
+  var exact=__lfDict(msg); if(exact!=null) return exact;
+  var m;
+  if(m=msg.match(/^Look "(.+)" aplicado ✓$/)) return 'Look "'+__lfName(m[1])+'" applied ✓';
+  if(m=msg.match(/^Preset "(.+)" aplicado ✓$/)) return 'Preset "'+__lfName(m[1])+'" applied ✓';
+  if(m=msg.match(/^(.+) zerado$/)) return __lfName(m[1])+' reset';
+  if(m=msg.match(/^Salvo pelo app ✓ (.+)$/)) return 'Saved by the app ✓ '+m[1];
+  if(m=msg.match(/^Salvo ✓ (.+)$/)) return ('Saved ✓ '+m[1]).replace(' — confira em Downloads/Galeria',' — check your Downloads/Gallery');
+  var __suf=['Foto carregada — EXIF lido e preservado na moldura ✓','Foto carregada — sem EXIF, preencha os dados em Modelo, Parâmetros e Data no Editar'];
+  for(var si=0;si<__suf.length;si++){ if(msg.slice(-__suf[si].length)===__suf[si]){ var st=__lfDict(__suf[si]); if(st!=null) return msg.slice(0,msg.length-__suf[si].length)+st; } }
+  if(m=msg.match(/^Não consegui abrir esta foto \(formato (.+)\) neste aparelho — tente outra da galeria$/)) return "Couldn't open this photo (format "+m[1]+") on this device — try another from the gallery";
+  return msg;
+}
+if(typeof showToast==='function'){
+  var __lfOrigToast=showToast;
+  showToast=function(msg){ __lfOrigToast(__lfToast(msg)); };
+}
+/* ---------- aplicação nos nós de texto e atributos ---------- */
+var __lfApplying=false;
+function __lfTextNode(node){
+  var val=node.nodeValue; if(val==null) return;
+  if(window.__lang==='en'){
+    if(node.__lfEn!=null && val===node.__lfEn) return; /* já traduzido */
+    node.__lfPt=val;
+    var en=__lfDict(val);
+    if(en!=null){
+      var lead=(val.match(/^\s*/)||[''])[0], trail=(val.match(/\s*$/)||[''])[0];
+      var nv=lead+en+trail;
+      node.__lfEn=nv;
+      if(nv!==val) node.nodeValue=nv;
+    } else { node.__lfEn=null; }
+  } else {
+    if(node.__lfPt!=null && val!==node.__lfPt) node.nodeValue=node.__lfPt;
+    node.__lfEn=null;
+  }
+}
+var __LF_ATTRS=['placeholder','aria-label','alt'];
+function __lfAttrVal(el, attr, val){
+  var v=__lfDict(val); if(v!=null) return v;
+  if(attr==='aria-label'){
+    var m;
+    if(m=String(val).match(/^Cor (#[0-9A-Fa-f]{3,8})$/)) return 'Color '+m[1];
+    if(m=String(val).match(/^Cor (.+)$/)) return 'Color '+__lfName(m[1]);
+    if(m=String(val).match(/^Configurar tonalidade de (.+)$/)) return 'Configure tone for '+__lfName(m[1]);
+  }
+  return null;
+}
+function __lfElAttrs(el){
+  if(!el || el.nodeType!==1) return;
+  if(!el.__lfPtA) el.__lfPtA={};
+  if(!el.__lfEnA) el.__lfEnA={};
+  __LF_ATTRS.forEach(function(attr){
+    if(!el.hasAttribute || !el.hasAttribute(attr)) return;
+    var cur=el.getAttribute(attr);
+    if(window.__lang==='en'){
+      if(el.__lfEnA[attr]!=null && cur===el.__lfEnA[attr]) return;
+      el.__lfPtA[attr]=cur;
+      var en=__lfAttrVal(el, attr, cur);
+      if(en!=null){ el.__lfEnA[attr]=en; if(en!==cur) el.setAttribute(attr, en); }
+      else el.__lfEnA[attr]=null;
+    } else {
+      if(el.__lfPtA[attr]!=null && cur!==el.__lfPtA[attr]) el.setAttribute(attr, el.__lfPtA[attr]);
+      el.__lfEnA[attr]=null;
+    }
+  });
+}
+function __lfProcess(root){
+  if(!root) return;
+  if(root.nodeType===3){ __lfTextNode(root); return; }
+  if(root.nodeType!==1 && root.nodeType!==9 && root.nodeType!==11) return;
+  __lfElAttrs(root);
+  try{
+    var tw=document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode:function(n){
+      var p=n.parentNode; if(!p) return NodeFilter.FILTER_REJECT;
+      var t=p.nodeName; if(t==='SCRIPT'||t==='STYLE') return NodeFilter.FILTER_REJECT;
+      if(!n.nodeValue || !n.nodeValue.trim()) return NodeFilter.FILTER_SKIP;
+      return NodeFilter.FILTER_ACCEPT;
+    }});
+    var list=[], n; while(n=tw.nextNode()) list.push(n);
+    for(var i=0;i<list.length;i++) __lfTextNode(list[i]);
+  }catch(e){}
+  try{
+    if(root.querySelectorAll){
+      var q=root.querySelectorAll('[placeholder],[aria-label],[alt]');
+      for(var j=0;j<q.length;j++) __lfElAttrs(q[j]);
+    }
+  }catch(e){}
+}
+function __lfSyncLangUI(){
+  var pt=document.getElementById('langOptPt'), en=document.getElementById('langOptEn');
+  if(pt) pt.classList.toggle('active', window.__lang!=='en');
+  if(en) en.classList.toggle('active', window.__lang==='en');
+}
+function __lfApply(){
+  document.documentElement.lang=(window.__lang==='en')?'en':'pt-BR';
+  __lfApplying=true;
+  try{ __lfProcess(document.body); }catch(e){}
+  __lfApplying=false;
+  __lfSyncLangUI();
+}
+function setLang(l){
+  window.__lang=(l==='en')?'en':'pt';
+  window.__langManual=true;
+  try{ localStorage.setItem('lenzFrameLangV1', window.__lang); }catch(e){}
+  __lfApply();
+  try{ scheduleSavePrefs(); }catch(e){}
+}
+window.setLang=setLang;
+/* Persiste o idioma dentro das preferências do app (state.lang). */
+if(typeof collectPrefs==='function'){
+  var __lfOrigCollect=collectPrefs;
+  collectPrefs=function(){
+    var p=__lfOrigCollect();
+    try{ p.state.lang=window.__lang; p.state.langManual=!!window.__langManual; }catch(e){}
+    return p;
+  };
+}
+/* ---------- detecção inicial + observer de conteúdo dinâmico ---------- */
+function __lfDetect(){
+  try{
+    var l=String((navigator.languages && navigator.languages[0]) || navigator.language || '').toLowerCase();
+    return (l.indexOf('en')===0)?'en':'pt';
+  }catch(e){ return 'pt'; }
+}
+(function __lfInit(){
+  var saved=null, manual=false;
+  try{
+    var raw=localStorage.getItem('exifFramePrefsV1');
+    if(raw){ var p=JSON.parse(raw); if(p && p.state && (p.state.lang==='en'||p.state.lang==='pt')){ saved=p.state.lang; manual=!!p.state.langManual; } }
+  }catch(e){}
+  if(!saved){
+    try{ var f=localStorage.getItem('lenzFrameLangV1'); if(f==='en'||f==='pt'){ saved=f; manual=true; } }catch(e){}
+  }
+  if(saved){ window.__lang=saved; window.__langManual=manual; }
+  else{
+    window.__lang=__lfDetect();
+    window.__langManual=false;
+    try{
+      var dev=window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Device;
+      if(dev && typeof dev.getLanguageCode==='function'){
+        dev.getLanguageCode().then(function(r){
+          var v=String((r && (r.value||r.languageCode)) || '').toLowerCase();
+          if(v.indexOf('en')===0 && !window.__langManual && window.__lang!=='en'){ window.__lang='en'; __lfApply(); }
+        }, function(){});
+      }
+    }catch(e){}
+  }
+  __lfApply();
+  if(window.MutationObserver && document.body){
+    var pending=[], queued=false;
+    function flush(){
+      queued=false;
+      if(window.__lang!=='en'){ pending.length=0; return; }
+      __lfApplying=true;
+      var batch=pending.slice(); pending.length=0;
+      for(var i=0;i<batch.length;i++){ try{ __lfProcess(batch[i]); }catch(e){} }
+      __lfApplying=false;
+    }
+    var obs=new MutationObserver(function(muts){
+      if(window.__lang!=='en' || __lfApplying) return;
+      for(var i=0;i<muts.length;i++){
+        var m=muts[i];
+        if(m.type==='characterData'||m.type==='attributes'){ if(pending.indexOf(m.target)<0) pending.push(m.target); }
+        else if(m.type==='childList'){ for(var j=0;j<m.addedNodes.length;j++){ if(pending.indexOf(m.addedNodes[j])<0) pending.push(m.addedNodes[j]); } }
+      }
+      if(pending.length && !queued){ queued=true; requestAnimationFrame(flush); }
+    });
+    obs.observe(document.body, { childList:true, subtree:true, characterData:true, attributes:true, attributeFilter:['placeholder','aria-label','alt'] });
+  }
 })();
 </script>
 </body>
