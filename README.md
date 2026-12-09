@@ -5,53 +5,75 @@ App de moldura EXIF e marca d'água para fotos, do @flavio_photosx
 
 Envie uma foto e o app lê os metadados EXIF automaticamente (câmera, lente,
 abertura, velocidade, ISO, distância focal e data), monta uma moldura em
-14 estilos (Favoritos, Clássico, Minimalista, Editorial, Frame, Cinema e
-Parâmetros) e aplica marca d'água configurável (texto, tamanho,
-opacidade, cor, 9 posições e modo mosaico). Dentro do app também dá para
-editar a foto: brilho, contraste, saturação, temperatura, vinheta, filtros,
-corte, rotação e espelho. A exportação é em JPG ou PNG, sempre na máxima
-qualidade (JPG 1.0, PNG sem perda), e o EXIF original é preservado no JPG
-exportado mesmo após as edições. Tudo é processado localmente, no aparelho.
+24 estilos, em 9 abas (Favoritos, Clássico, Minimalista, Editorial, Frame,
+Cinema, Parâmetros, Cover e Assinaturas), e aplica marca d'água
+configurável (texto, tamanho, opacidade, cor, 9 posições e modo mosaico).
+Dentro do app também dá para editar a foto: brilho, contraste, saturação,
+temperatura, vinheta, desfoque, granulado, gradiente, filtros, corte,
+rotação e espelho — e colorir com o Cor Pro (curvas, HSL, split toning e
+10 presets de filme). A exportação é em JPG ou PNG, sempre na máxima
+qualidade (JPG 1.0, PNG sem perda) e na resolução original da foto, e o
+EXIF original é preservado no JPG e no PNG exportados mesmo após as
+edições, com ICC (sRGB), XMP e IPTC. Fotos HEIC/HEIF são convertidas para
+JPEG dentro do app. Tudo é processado localmente, no aparelho.
 
 A tela inicial é limpa, em preto puro: mostra as molduras de cara, com
 categorias no topo, em feed vertical de um card por linha, cada um com uma
 foto de exemplo já com a moldura. Ao tocar numa moldura, o app abre o
 seletor de foto e vai direto para o editor, com seções Recortar, Estilos,
-Ajustar, Moldura, Logo, Modelo, Parâmetros, Data, Assinatura e Exportar.
-Dá para favoritar molduras, escolher um dos 21 logos reais de marcas
-(Smartphones e câmeras) para o rodapé, ajustar a fonte do texto EXIF
-(fonte, itálico e sublinhado) e deixar localização e legenda aparecendo no
-rodapé, com os interruptores independentes "Mostrar data" e "Mostrar
-localização" na aba Data. O Perfil tem foto com recorte, assinatura/marca
-d'água e EXIF fixo padrão. O download usa ponte nativa no Android
-(salva na galeria) e o compartilhar abre a folha de compartilhar do
-sistema.
+Ajustar, Cor Pro, Moldura, Logo, Modelo, Parâmetros, Data, Assinatura,
+Texto (só nas molduras Cover) e Exportar. Dá para favoritar molduras,
+escolher um dos 45 logos reais de marcas (smartphones e câmeras), com
+busca, tamanho e posição no rodapé e versão clara/escura, ajustar a fonte
+do texto EXIF (fonte, itálico e sublinhado) e deixar localização e legenda
+aparecendo no rodapé, com os interruptores independentes "Mostrar data" e
+"Mostrar localização" na aba Data. O Perfil tem foto com recorte,
+assinatura/marca d'água, EXIF fixo padrão (VIP), Idioma, Dicas de uso,
+Fonte e Créditos. O download usa ponte nativa no Android (salva na
+galeria) e o compartilhar abre a folha de compartilhar do sistema.
 
-Versão atual: **1.9.4 (versionCode 18, web v62)** — pacote `com.flavio.exifframe`,
-`minSdk 26` (Android 8.0), `targetSdk 36` (Android 16), ABIs
-`arm64-v8a`, `armeabi-v7a`, `x86_64` e `x86`, com alinhamento de 16 KB.
+Versão atual: **1.9.38 (versionCode 52, web v97)** — pacote
+`com.flavio.exifframe`, `minSdk 26` (Android 8.0), `targetSdk 36`
+(Android 16), ABIs `arm64-v8a`, `armeabi-v7a`, `x86_64` e `x86`, com
+alinhamento de 16 KB. O app ainda não está na Google Play — **em breve
+na Google Play**.
 
-## O que mudou desde a v60 (1.9.3)
+## O que mudou desde a v62 (1.9.4)
 
-- **Vãos pretos fechados (web v61):** na tela principal do editor, o
-  editor agora ocupa a altura toda da janela e o bloco foto + rodapé
-  EXIF + 4 botões fica centrado na vertical abaixo da barra superior —
-  o preto que sobra com foto em paisagem se distribui acima e abaixo do
-  bloco, sem o retângulo enorme embaixo dos botões; a foto continua
-  inteira (`object-fit: contain`) e os botões logo abaixo dela. Em
-  Editar > Estilos, a esteira perdeu a centralização vertical da v44
-  (o `margin auto` dividia o vão em dois) e ficou ancorada no topo do
-  painel, logo abaixo das abas; com o Tom/Cor fechado, o painel de
-  controles encolhe até abas + esteira e a prévia cresce com o espaço
-  que sobra (nunca menos que os 44dvh aprovados, foto sempre inteira) e,
-  com o Tom/Cor aberto pela engrenagem, volta o layout de prévia 44dvh
-  + painel rolável, com o painel de tonalidade preenchendo o restante.
-  A esteira continua uma fileira única horizontal de miniaturas iguais
-  e menores (84px), com a engrenagem ⚙ no filtro selecionado. Só
-  layout (bloco V61 no CSS) — nenhum bloco ou texto novo, nenhum
-  JavaScript tocado.
-- **Versão (web v62):** só o rodapé do Perfil passou de "Versão 1.9.3"
-  para "Versão 1.9.4".
+- **Molduras novas (web v63–v66):** Vivo Pílulas, Vivo Centro, Três
+  Colunas e Filme 35mm; Capa Letras; a biblioteca de logos cresceu de
+  21 para 45 marcas reais de smartphones e câmeras.
+- **Molduras clássicas (web v91–v94):** Parâmetros, Assinatura e
+  Completa — marca d'água sem moldura em volta da foto, banda fina, o
+  logo do rodapé segue a marca escolhida na aba Logo e a fonte do texto
+  EXIF funciona nas clássicas.
+- **Assinatura Manuscrita (web v96):** papel branco texturizado em
+  volta da foto, logo no canto superior e a assinatura salva do usuário
+  embaixo, em letra manuscrita (Permanent Marker); nova aba Assinaturas.
+- **Organização e VIP (web v95):** Branco Minimal saiu do Clássico e
+  foi para o Minimalista; Capa Letras e Parâmetros · Sobre a Foto
+  ganharam selo VIP.
+- **Cor Pro (web v76–v88):** curvas RGB e por canal (R/G/B), HSL com
+  8 cores, split toning e 10 presets de filme (looks HaldCLUT, CC BY-SA
+  4.0 — os autores estão nos Créditos do Perfil).
+- **Cover e recursos VIP (web v76, v89):** PURE WIND, ECHO e Elysian,
+  com Texto (título, frase e lugar). Cover, Capa Letras, Parâmetros ·
+  Sobre a Foto e EXIF fixo padrão são VIP — só o selo, sem trava,
+  liberados até o lançamento na Play Store.
+- **Idioma (web v90):** interface em Português e English, com detecção
+  automática do idioma do aparelho e troca no Perfil; dicas de uso do
+  EXIF fixo padrão.
+- **Compatibilidade e exportação (web v75, v78–v83):** suporte a
+  HEIC/HEIF (convertido para JPEG dentro do app); limite de
+  decodificação de 50 MP; exportação na resolução original verdadeira;
+  EXIF preservado no JPG e no PNG, com ICC (sRGB), XMP e IPTC;
+  auditoria técnica (43 itens, com P0, P1, P2 e P3 entregues).
+- **Editor (web v77, v85–v86):** prévia otimizada durante a interação,
+  zoom por pinça de 1–4×, Recortar melhorado; seletores de cor e
+  dropdowns próprios, sem os diálogos nativos do Android.
+- **Modernização da interface (web v97 — Etapa 1):** tokens de tema
+  unificados (cores, tipografia e espaçamento); nenhuma mudança visual,
+  exceto o fundo do botão de favoritos (sólido, sem blur).
 
 ## O que mudou desde a v45 (1.8)
 
