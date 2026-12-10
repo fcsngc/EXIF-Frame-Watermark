@@ -8,35 +8,70 @@ abertura, velocidade, ISO, distância focal e data), monta uma moldura em
 24 estilos, em 9 abas (Favoritos, Clássico, Minimalista, Editorial, Frame,
 Cinema, Parâmetros, Cover e Assinaturas), e aplica marca d'água
 configurável (texto, tamanho, opacidade, cor, 9 posições e modo mosaico).
-Dentro do app também dá para editar a foto: brilho, contraste, saturação,
-temperatura, vinheta, desfoque, granulado, gradiente, filtros, corte,
-rotação e espelho — e colorir com o Cor Pro (curvas, HSL, split toning e
-10 presets de filme). A exportação é em JPG ou PNG, sempre na máxima
+Dentro do app também dá para editar a foto: Realçar (ajuste automático
+clássico, com intensidade), brilho, contraste, saturação, temperatura,
+Verde-Magenta, vinheta, desfoque, granulado procedural (com Tamanho e
+Rugosidade), gradiente, filtros, corte, rotação e espelho — e colorir com
+o Cor Pro (curvas, HSL, split toning e 10 presets de filme). A exportação é em JPG ou PNG, sempre na máxima
 qualidade (JPG 1.0, PNG sem perda) e na resolução original da foto, e o
 EXIF original é preservado no JPG e no PNG exportados mesmo após as
 edições, com ICC (sRGB), XMP e IPTC. Fotos HEIC/HEIF são convertidas para
 JPEG dentro do app. Tudo é processado localmente, no aparelho.
 
 A tela inicial é limpa, em preto puro: mostra as molduras de cara, com
-categorias no topo, em feed vertical de um card por linha, cada um com uma
-foto de exemplo já com a moldura. Ao tocar numa moldura, o app abre o
+categorias no topo e pager por deslize entre as 9 abas, em feed vertical
+de um card por linha, cada um com uma foto de exemplo já com a moldura. Ao tocar numa moldura, o app abre o
 seletor de foto e vai direto para o editor, com seções Recortar, Estilos,
 Ajustar, Cor Pro, Moldura, Logo, Modelo, Parâmetros, Data, Assinatura,
 Texto (só nas molduras Cover) e Exportar. Dá para favoritar molduras,
 escolher um dos 45 logos reais de marcas (smartphones e câmeras), com
-busca, tamanho e posição no rodapé e versão clara/escura, ajustar a fonte
+busca — todos no mesmo tamanho visual, sempre na cor original da marca,
+com tamanho e posição fixos por moldura — ajustar a fonte
 do texto EXIF (fonte, itálico e sublinhado) e deixar localização e legenda
 aparecendo no rodapé, com os interruptores independentes "Mostrar data" e
-"Mostrar localização" na aba Data. O Perfil tem foto com recorte,
-assinatura/marca d'água, EXIF fixo padrão (VIP), Idioma, Dicas de uso,
-Fonte e Créditos. O download usa ponte nativa no Android (salva na
+"Mostrar localização" na aba Data. A tela Configurações (Perfil) tem
+cartão de perfil compacto (avatar, nome = assinatura, interruptor),
+cartão Benefícios Pro, Marca d'água, EXIF fixo padrão (VIP), Idioma
+(Português, English, Español e Français), Dicas de uso, Fonte e Créditos.
+O download usa ponte nativa no Android (salva na
 galeria) e o compartilhar abre a folha de compartilhar do sistema.
 
-Versão atual: **1.9.38 (versionCode 52, web v97)** — pacote
+Versão atual: **1.9.46 (versionCode 60, web v105)** — pacote
 `com.flavio.exifframe`, `minSdk 26` (Android 8.0), `targetSdk 36`
 (Android 16), ABIs `arm64-v8a`, `armeabi-v7a`, `x86_64` e `x86`, com
 alinhamento de 16 KB. O app ainda não está na Google Play — **em breve
 na Google Play**.
+
+## O que mudou desde a v97 (1.9.38)
+
+- **Logos e pílula (web v98):** os 45 logos agora têm o mesmo tamanho
+  visual, mantêm a cor original da marca (sem variante clara forçada) e
+  têm tamanho fixo e posição fixa por moldura; saiu o botão "Sem logo"
+  (o interruptor "Mostrar logo" cobre isso) e o vão morto do Vivo
+  Pílulas foi fechado. A pílula "Molduras | Configurações" virou um
+  elemento flutuante de vidro fosco (liquid glass) na base da Home.
+- **Pager e pílula fixa (web v99–v101):** navegação por deslize de volta
+  na Home, com pager de 9 abas (scroll-snap); a pílula ficou fixa de
+  verdade na base (v99), ganhou destaque deslizante animado (v100) e
+  passou a ficar visível também no Perfil, sem botão de voltar (v101).
+- **Novo Perfil e idiomas (web v102):** scrim na barra de status; tela
+  Configurações redesenhada — cartão de perfil compacto, cartão
+  Benefícios Pro (R$ 11,90, pagamento único, liberado até o lançamento)
+  e seção Marca d'água recolhida; interface completa em Português,
+  English, Español e Français.
+- **Favoritos e VIP (web v103):** botão de favoritar virou estrela
+  (contorno = não favoritada, laranja cheia = favoritada); selo VIP
+  padronizado (dourado) em molduras, EXIF fixo padrão, cartão Pro e Cor
+  Pro; engrenagem de Tom/Cor só no filtro selecionado.
+- **Granulado e temperatura (web v104):** granulado procedural estilo
+  Lightroom (sem repetição, com Tamanho e Rugosidade); temperatura refeita
+  como balanço de branco Kelvin de verdade (2800K–12000K) com controle
+  separado Verde-Magenta; sem modelo de IA (Real-ESRGAN e MAXIM foram
+  avaliados e descartados).
+- **Realçar e estrela (web v105):** nova ferramenta Realçar em Ajustar —
+  ajuste automático clássico, sem IA: denoise só de cor, auto-níveis,
+  curva S, vibrance, clareza e nitidez, com intensidade 0–100 e segurar
+  para comparar; estrela de favorito centralizada (SVG).
 
 ## O que mudou desde a v62 (1.9.4)
 
