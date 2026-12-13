@@ -544,6 +544,45 @@ for kw in ["extractApp1Segment", "insertExifIntoJpeg", "patchOrientation", "orig
            "extractPreserveSegments", "insertSegmentsIntoJpeg", "iccProfileIsSrgb", "origPreserveSegments",
            "__stripApp2Icc"]:
     assert kw in html2, f"patch missing {kw}"
+# --- 4. Play Billing plugin JS (capacitor-plugin-cdv-purchase) ---
+# O app espera window.CdvPurchase.store; o www/store.js do plugin define o
+# global CdvPurchase e NAO e injetado pelo Capacitor — precisa ser copiado
+# pro www e carregado ANTES do bloco do ProStore. Sem isso o Billing nunca
+# inicializa e o paywall mostra B-NOPLUGIN (causa raiz provada 2026-12-13:
+# a compra nunca funcionou desde a v106 porque o store.js nunca entrou
+# no APK).
+import shutil
+STORE_SRC = os.path.expanduser(
+    "~/workspace/android-apk/exif-frame/node_modules/"
+    "capacitor-plugin-cdv-purchase/www/store.js")
+assert os.path.exists(STORE_SRC), "store.js do plugin nao encontrado"
+store_bytes = open(STORE_SRC, "rb").read()
+assert len(store_bytes) > 400_000, f"store.js pequeno demais: {len(store_bytes)}"
+assert b"CdvPurchase" in store_bytes, "store.js sem CdvPurchase"
+shutil.copyfile(STORE_SRC, os.path.join(OUT, "store.js"))
+assert os.path.getsize(os.path.join(OUT, "store.js")) == len(store_bytes)
+print("store.js copiado p/ www:", len(store_bytes), "bytes")
+pro_anchor = "v106: LenzFrame Pro"
+assert html2.count(pro_anchor) == 1, "ancora do ProStore nao encontrada (ou duplicada)"
+assert 'src="store.js"' not in html2, "store.js ja referenciado no HTML"
+_pro_idx = html2.index(pro_anchor)
+_script_start = html2.rfind("<script", 0, _pro_idx)
+assert _script_start != -1, "inicio do bloco <script> do ProStore nao encontrado"
+# Marcador do bridge Capacitor: sem window.CdvPurchaseCapacitor.installed,
+# o adaptador GooglePlay do store.js cai pro bridge Cordova e falha com
+# "window.cordova.exec is not a function" (B-INIT, provado no aparelho
+# 2026-12-13). E o conteudo de www/capacitor-plugin.js do plugin; precisa
+# executar ANTES do store.js.
+CAP_MARKER = "<script>window.CdvPurchaseCapacitor={installed:true};</script>"
+assert "CdvPurchaseCapacitor" not in html2, "marcador CdvPurchaseCapacitor ja presente no HTML"
+html2 = html2[:_script_start] + CAP_MARKER + '\n<script src="store.js"></script>\n' + html2[_script_start:]
+assert html2.count('<script src="store.js"></script>') == 1, "tag store.js duplicada/ausente"
+assert html2.index('<script src="store.js"></script>') < html2.index(pro_anchor), \
+    "store.js precisa carregar antes do ProStore"
+assert html2.count(CAP_MARKER) == 1, "marcador CdvPurchaseCapacitor duplicado/ausente"
+assert html2.index(CAP_MARKER) < html2.index('<script src="store.js"></script>'), \
+    "marcador CdvPurchaseCapacitor precisa vir antes do store.js"
+
 open(os.path.join(OUT, "index.html"), "w", encoding="utf-8").write(html2)
 print("patched index.html bytes:", len(html2))
 print("OK")

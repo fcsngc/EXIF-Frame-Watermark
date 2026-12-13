@@ -36,11 +36,27 @@ cartão Benefícios Pro, Marca d'água, EXIF fixo padrão (VIP), Idioma
 O download usa ponte nativa no Android (salva na
 galeria) e o compartilhar abre a folha de compartilhar do sistema.
 
-Versão atual: **1.9.46 (versionCode 60, web v105)** — pacote
+Versão atual: **1.10.03 (versionCode 69)** — pacote
 `com.flavio.exifframe`, `minSdk 26` (Android 8.0), `targetSdk 36`
 (Android 16), ABIs `arm64-v8a`, `armeabi-v7a`, `x86_64` e `x86`, com
-alinhamento de 16 KB. O app ainda não está na Google Play — **em breve
-na Google Play**.
+alinhamento de 16 KB. O app está em teste fechado na Google Play — **em
+breve na Google Play**.
+
+## O que mudou desde a v105 (1.9.46)
+
+- **Pro com Play Billing (1.9.47–1.10.03):** cadeado Pro de verdade
+  (Cor Pro, Cover, molduras VIP, EXIF fixo padrão) com desbloqueio
+  único de R$ 11,90 via Google Play Billing
+  (`capacitor-plugin-cdv-purchase`); compra confirmada em aparelho real
+  em 13/12/2026. O `prepare-www-v4.py` empacota o `store.js` do plugin
+  e o marcador do Capacitor, com verificações automáticas.
+- **Molduras VIP e editor novo (1.9.50–1.10.00):** 8 molduras VIP
+  (Horizon, Centerpiece, Capsule, Signature, Axis, Live Moment, Painel
+  Simples e Painel Detalhado), selo LenzFrame, editor redesenhado com
+  foto fixa e painéis rolando abaixo, Configurações em seções e
+  Favoritos em grade de 2 colunas.
+- **Diagnóstico (1.10.01):** códigos de erro ao abrir fotos e registro
+  de diagnóstico em Configurações.
 
 ## O que mudou desde a v97 (1.9.38)
 

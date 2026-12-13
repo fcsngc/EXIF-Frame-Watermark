@@ -4,6 +4,8 @@ import android.app.Activity;
 import android.content.ContentResolver;
 import android.content.ContentValues;
 import android.content.Intent;
+import android.content.pm.ApplicationInfo;
+import android.content.pm.PackageManager;
 import android.media.MediaScannerConnection;
 import android.net.Uri;
 import android.os.Build;
@@ -181,6 +183,48 @@ public final class ExifBridge {
             });
         } catch (Exception e) {
             toast("Não consegui compartilhar");
+        }
+    }
+
+    /**
+     * Origem da instalação (v106, trava do Pro): devolve o pacote instalador
+     * (ex.: "com.android.vending" = Google Play) ou "" quando desconhecido.
+     * API 30+: getInstallSourceInfo; abaixo: getInstallerPackageName (deprecated).
+     * Em builds debug, um arquivo installer_override.txt em getExternalFilesDir()
+     * (ex.: via adb push) sobrescreve o valor — só para testar o ramo da Play
+     * com instalação por ADB. Em release, o override não existe.
+     */
+    @JavascriptInterface
+    public String getInstallerPackageName() {
+        try {
+            if ((activity.getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0) {
+                try {
+                    File dir = activity.getExternalFilesDir(null);
+                    if (dir != null) {
+                        File f = new File(dir, "installer_override.txt");
+                        if (f.exists()) {
+                            String v = new String(java.nio.file.Files.readAllBytes(f.toPath()),
+                                    java.nio.charset.StandardCharsets.UTF_8).trim();
+                            if (!v.isEmpty()) return v;
+                        }
+                    }
+                } catch (Exception ignored) {}
+            }
+            PackageManager pm = activity.getPackageManager();
+            String pkg = activity.getPackageName();
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                try {
+                    String inst = pm.getInstallSourceInfo(pkg).getInstallingPackageName();
+                    return inst != null ? inst : "";
+                } catch (Exception e) {
+                    return "";
+                }
+            } else {
+                String inst = pm.getInstallerPackageName(pkg);
+                return inst != null ? inst : "";
+            }
+        } catch (Exception e) {
+            return "";
         }
     }
 }
