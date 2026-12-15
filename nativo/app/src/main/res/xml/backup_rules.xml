@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Backup automático (Android 11 e anteriores): o cache da compra
+     Pro NUNCA vai pro backup —
+     restaurar em outro aparelho não pode ressuscitar o Pro; quem
+     manda é a reconciliação com a Google Play. Diagnóstico local
+     também fica no aparelho. O resto (preferências, perfil, avatar)
+     continua com backup normal. -->
+<full-backup-content>
+    <exclude domain="sharedpref" path="lenzframe_pro_state.xml" />
+    <exclude domain="sharedpref" path="lenzframe_diagnostics.xml" />
+</full-backup-content>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- O LenzFrame abre HEIC/HEIF (codec HEVC do aparelho, API 28+):
+     declarar o suporte evita o sistema converter a foto pra JPEG
+     antes de entregar, preservando o arquivo e o EXIF originais. -->
+<media-capabilities xmlns:android="http://schemas.android.com/apk/res/android">
+    <format android:name="HEVC" supported="true" />
+</media-capabilities>

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Compartilhar a foto exportada no Android 8/9 (pasta do app):
+     content:// via FileProvider em vez de file://. -->
+<paths>
+    <external-files-path
+        name="pictures"
+        path="Pictures/LenzFrame/" />
+</paths>

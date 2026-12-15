@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <application
+        android:allowBackup="true"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="@xml/backup_rules"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:label="@string/app_name"
+        android:largeHeap="true"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.LenzFrameNativo">
+        <!-- Suporte a HEIC/HEIF declarado: sem conversão automática. -->
+        <property
+            android:name="android.media.PROPERTY_MEDIA_CAPABILITIES"
+            android:resource="@xml/media_capabilities" />
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:enableOnBackInvokedCallback="true"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|touchscreen|uiMode|colorMode"
+            android:launchMode="singleTop">
+            <!-- enableOnBackInvokedCallback: predictive back explícito
+                 (já era o padrão/mandatório no target 36; o voltar é
+                 todo via BackHandler/OnBackPressedDispatcher).
+                 configChanges: sem recriar a Activity em rotação,
+                 fold/unfold e tela grande (Android 17 ignora trava de
+                 orientação/redimensionamento em sw>=600dp — o layout
+                 já é limitado/centrado via webLayoutWidth) nem nas
+                 mudanças que o Android 17 parou de recriar por padrão
+                 (keyboard/navigation/touchscreen/uiMode/colorMode);
+                 o Compose recompõe com a nova configuração e o estado
+                 do editor não se perde. fontScale/locale/density
+                 seguem recriando, de propósito. -->
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <!-- Importar dados do LenzFrame atual: arquivo JSON
+                 compartilhado ou aberto com o app. -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="application/json" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="content" />
+                <data android:scheme="file" />
+                <data android:mimeType="application/json" />
+            </intent-filter>
+        </activity>
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
+    </application>
+
+</manifest>

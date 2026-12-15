@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12+: mesmas exclusões do backup_rules.xml, valendo pro
+     backup na nuvem E pra transferência entre aparelhos (cabo/D2D):
+     cache Pro e diagnóstico não saem do aparelho. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="sharedpref" path="lenzframe_pro_state.xml" />
+        <exclude domain="sharedpref" path="lenzframe_diagnostics.xml" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="sharedpref" path="lenzframe_pro_state.xml" />
+        <exclude domain="sharedpref" path="lenzframe_diagnostics.xml" />
+    </device-transfer>
+</data-extraction-rules>
